@@ -45,24 +45,19 @@ describe("classify", () => {
 })
 
 describe("routeFor", () => {
-  it("never uses web search for personal questions, in any mode", () => {
-    for (const mode of ["auto", "knowledge", "web"] as const) expect(routeFor("personal", mode)).toBe("personal_rag")
+  it("answers personal questions from the portfolio in every mode", () => {
+    for (const mode of ["auto", "knowledge"] as const) expect(routeFor("personal", mode)).toBe("personal_rag")
   })
 
-  it("uses web search for current questions unless the mode is My Knowledge", () => {
-    expect(routeFor("current", "auto")).toBe("web_search")
-    expect(routeFor("current", "web")).toBe("web_search")
-    expect(routeFor("current", "knowledge")).toBe("technical_rag")
-  })
-
-  it("answers technical questions from RAG unless Web mode is chosen", () => {
-    expect(routeFor("technical", "auto")).toBe("technical_rag")
-    expect(routeFor("technical", "knowledge")).toBe("technical_rag")
-    expect(routeFor("technical", "web")).toBe("web_search")
+  it("never routes to web search: current and technical questions use the articles", () => {
+    for (const mode of ["auto", "knowledge"] as const) {
+      expect(routeFor("current", mode)).toBe("technical_rag")
+      expect(routeFor("technical", mode)).toBe("technical_rag")
+    }
   })
 
   it("treats unknown questions as out of scope until retrieval says otherwise", () => {
     expect(routeFor("unknown", "auto")).toBe("out_of_scope")
-    expect(routeFor("blocked", "web")).toBe("blocked")
+    expect(routeFor("blocked", "knowledge")).toBe("blocked")
   })
 })

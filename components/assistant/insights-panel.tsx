@@ -1,14 +1,11 @@
 import { ChevronRight, CircleCheck, Circle, Sparkles } from "lucide-react"
 
-import type { ChatMode } from "@/lib/chat-modes"
 import { PORTFOLIO } from "@/lib/portfolio"
 import { cn } from "@/lib/utils"
 
 const { insights, modes } = PORTFOLIO
 
 type InsightsPanelProps = {
-  mode: ChatMode
-  usedWeb: boolean
   modelId: string
   online: boolean
   onPick: (prompt: string) => void
@@ -17,7 +14,7 @@ type InsightsPanelProps = {
 const rowClass =
   "flex w-full items-center gap-3 rounded-xl border bg-background/40 px-3 py-2.5 text-left text-sm transition-colors hover:bg-muted"
 
-export function InsightsPanel({ mode, usedWeb, modelId, online, onPick }: InsightsPanelProps) {
+export function InsightsPanel({ modelId, online, onPick }: InsightsPanelProps) {
   return (
     <aside className="hidden min-h-0 flex-col gap-3 overflow-y-auto scrollbar-hide border-l p-3 xl:flex 2xl:p-4">
       <Panel title={insights.sourcesTitle}>
@@ -25,13 +22,7 @@ export function InsightsPanel({ mode, usedWeb, modelId, online, onPick }: Insigh
           icon={<modes.knowledge.icon className="size-5" />}
           tone="bg-success text-white"
           {...insights.sources.knowledge}
-          active={mode !== "web" || !usedWeb}
-        />
-        <SourceRow
-          icon={<modes.web.icon className="size-5" />}
-          tone="bg-blue-600 text-white"
-          {...insights.sources.web}
-          active={usedWeb}
+          active
         />
       </Panel>
 

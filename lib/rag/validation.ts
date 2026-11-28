@@ -8,7 +8,8 @@ const { maxMessages, maxQuestionChars, maxTotalChars, historyMessages } = RAG_CO
 const Part = z.looseObject({ type: z.string().max(64) })
 
 const ChatRequestSchema = z.object({
-  mode: z.enum(CHAT_MODES).optional(),
+  // "web" was a mode before web search was removed; older open tabs may still send it.
+  mode: z.preprocess((v) => (v === "web" ? "auto" : v), z.enum(CHAT_MODES)).optional(),
   messages: z
     .array(
       z.looseObject({
