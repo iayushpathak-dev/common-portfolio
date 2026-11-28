@@ -15,7 +15,7 @@ const inr = (n: number) => `₹${Math.round(n).toLocaleString("en-IN")}`
 
 function salary(r: JobResult) {
   if (!r.salaryMin && !r.salaryMax) return ""
-  const range = r.salaryMin && r.salaryMax && r.salaryMin !== r.salaryMax ? `${inr(r.salaryMin)}–${inr(r.salaryMax)}` : inr((r.salaryMax ?? r.salaryMin)!)
+  const range = r.salaryMin && r.salaryMax && r.salaryMin !== r.salaryMax ? `${inr(r.salaryMin)} to ${inr(r.salaryMax)}` : inr((r.salaryMax ?? r.salaryMin)!)
   return `${range}/yr${r.salaryPredicted ? " (estimated)" : ""}`
 }
 

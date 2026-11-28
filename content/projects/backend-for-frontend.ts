@@ -11,7 +11,7 @@ export const backendForFrontend: Project = {
   publicationStatus: "published",
   evidence: "Professional Experience",
   organization: "FITPASS",
-  period: "Nov 2022 – Present",
+  period: "Nov 2022 to Present",
   categories: ["Architecture", "Integrations"],
   tags: ["Next.js", "Route Handlers", "BFF", "gRPC", "API design"],
   stack: ["Next.js Route Handlers", "JavaScript", "gRPC (@grpc/grpc-js, proto-loader)", "REST APIs"],
@@ -47,12 +47,12 @@ Web / partner apps ──HTTP──► BFF (Next.js Route Handlers)
 
 The frontends only know the BFF's HTTP API. Backend URLs, keys, protocols and response quirks stay on the server.`,
     decisions: `- **Route Handlers in the same Next.js app,** so the BFF uses the same language and deploy as the frontend it serves.
-- Shape responses for the UI. The BFF decides what the screen gets; legacy and third-party fields that the UI doesn't use never reach the browser.
+- Shape responses for the UI. The BFF decides what the screen gets. Legacy and third-party fields that the UI doesn't use never reach the browser.
 - Config per partner, not code per partner. Partner differences live in config merged by the BFF.
-- gRPC behind HTTP. The browser sends plain JSON; the BFF owns the protobuf contract.`,
+- gRPC behind HTTP. The browser sends plain JSON. The BFF owns the protobuf contract.`,
     tradeoffs: `- **BFF in Next.js vs a separate service:** one deploy and one language, but BFF traffic and page traffic scale together.
 - Filtering in the BFF vs fixing the backend: fast to ship and keeps old APIs untouched, but the mapping has to be updated when the backend changes.
-- Extra hop: a BFF adds a network hop and another thing to monitor; smaller responses and server-side calls offset it.`,
+- Extra hop: a BFF adds a network hop and another thing to monitor. Smaller responses and server-side calls offset it.`,
     limitations: null,
     impact: null,
     lessons: null,

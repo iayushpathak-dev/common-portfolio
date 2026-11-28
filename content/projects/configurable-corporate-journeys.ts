@@ -11,7 +11,7 @@ export const configurableCorporateJourneys: Project = {
   publicationStatus: "published",
   evidence: "Professional Experience",
   organization: "FITPASS",
-  period: "Nov 2022 – Present",
+  period: "Nov 2022 to Present",
   categories: ["Web App", "Architecture", "Integrations"],
   tags: ["Configuration-driven UI", "B2B2C", "Multi-step funnel", "Corporate", "Next.js"],
   stack: ["Next.js App Router", "React.js", "React Context", "Route Handlers", "CMS APIs", "Tailwind CSS"],
@@ -52,7 +52,7 @@ BFF (Route Handlers): adds partner identity, calls order and payment APIs
 - Verify before you show the deal: partner prices unlock only after the user proves they belong to the partner (OTP), which protects partner-only pricing.
 - Partner identity added on the server: partner IDs and credentials are attached in the BFF, never in the browser.`,
     tradeoffs: `- **Config-driven vs hand-built pages:** config makes new partners fast and keeps checkout behaviour identical everywhere, but a partner that needs something truly custom either stretches the config schema or needs an escape hatch.
-- Config in code vs in a CMS: config in the repo is reviewed and versioned; config in a CMS changes without a deploy but needs validation so a bad entry can't break a live funnel.
+- Config in code vs in a CMS: config in the repo is reviewed and versioned. Config in a CMS changes without a deploy but needs validation so a bad entry can't break a live funnel.
 - Multi-step vs single-page checkout: steps keep each screen simple on mobile and let partners skip steps, but every extra step is a place where users can drop off.`,
     limitations: null,
     impact:

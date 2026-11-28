@@ -11,7 +11,7 @@ export const marketingLandingPages: Project = {
   publicationStatus: "published",
   evidence: "Professional Experience",
   organization: "FITPASS",
-  period: "Nov 2022 – Present",
+  period: "Nov 2022 to Present",
   categories: ["Web App", "Performance"],
   tags: ["Landing pages", "Conversion funnels", "A/B variants", "SEO", "Next.js"],
   stack: ["Next.js App Router", "React.js", "Tailwind CSS", "Route Handlers", "CMS APIs"],

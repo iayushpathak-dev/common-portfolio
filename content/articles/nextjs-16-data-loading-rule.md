@@ -23,7 +23,7 @@ Without a rule, a team ends up mixing them: reads inside Server Actions, page da
 
 ## Core concepts
 
-- **Server Component**: runs on the server for every request (or at build time). It can call the backend directly; the browser never sees the request.
+- **Server Component**: runs on the server for every request (or at build time). It can call the backend directly. The browser never sees the request.
 - **Server Action**: a `"use server"` function that the browser calls with a POST. Next.js runs actions from one client **one at a time**, so they are slow for anything parallel.
 - **Route Handler**: a normal HTTP endpoint in `app/api/.../route.js`. A client component can call it as often as it wants, which is what client-side caching libraries like React Query need.
 

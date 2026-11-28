@@ -47,7 +47,7 @@ export function HomeView() {
       <figure className="flex flex-col gap-2 rounded-2xl border border-primary/30 bg-linear-to-r from-hero-from to-hero-to px-5 py-4 sm:flex-row sm:items-center sm:gap-4">
         <Quote className="size-7 shrink-0 text-success" />
         <blockquote className="flex-1 text-sm sm:text-base">&ldquo;{profile.quote}&rdquo;</blockquote>
-        <figcaption className="text-sm text-muted-foreground">— {profile.name}</figcaption>
+        <figcaption className="text-sm text-muted-foreground">{profile.name}</figcaption>
       </figure>
     </div>
   )

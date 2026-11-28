@@ -1,5 +1,5 @@
 // Personal details and all site copy. Components only render what's here. Projects and
-// articles live in content/ (see content/types.ts); both are indexed for the AI assistant.
+// articles live in content/ (see content/types.ts). Both are indexed for the AI assistant.
 
 import {
   Blocks,
@@ -48,7 +48,7 @@ const PROMPTS = {
 
 export const PORTFOLIO = {
   /* ───────────── About you (also sent to the AI as its knowledge) ───────────── */
-  // Facts below come from public/resume.pdf; keep the two in sync.
+  // Facts below come from public/resume.pdf. Keep the two in sync.
   profile: {
     name: "Ayush Pathak",
     firstName: "Ayush",
@@ -58,7 +58,7 @@ export const PORTFOLIO = {
       "I build production React.js and Next.js applications, with a focus on frontend architecture, performance and SEO.",
     avatar: "/avatar.webp",
     resumeUrl: RESUME_URL,
-    // Not on the resume; shown on the site only.
+    // Not on the resume. Shown on the site only.
     location: "Delhi NCR, India",
     totalExperience: "6+ Years",
     contact: CONTACT,
@@ -84,7 +84,7 @@ export const PORTFOLIO = {
     {
       company: "FITPASS",
       role: "Senior Frontend Engineer",
-      period: "Nov 2022 – Present",
+      period: "Nov 2022 to Present",
       duration: "4+ years",
       location: "",
       summary:
@@ -97,7 +97,7 @@ export const PORTFOLIO = {
         "Nutrition Dashboard: built a JSON-driven UI used by 20+ dietitians to manage plans for 60,000+ users.",
         "Aghora integration: real-time data and user flows across dietitian chat, scheduled calls, audio calls and chat history migration.",
         "Liveness verification: built a flow using TensorFlow Face Landmarks Detection to verify users before booking, and implemented QR scanning for gym workout attendance.",
-        // Confirmed by Ayush (Oct 2026); not yet on public/resume.pdf.
+        // Confirmed by Ayush (Oct 2026). Not yet on public/resume.pdf.
         "Mentoring: mentor two junior developers.",
       ],
       technologies: [
@@ -113,7 +113,7 @@ export const PORTFOLIO = {
     {
       company: "Elite Mindz",
       role: "Software Developer",
-      period: "Feb 2022 – Nov 2022",
+      period: "Feb 2022 to Nov 2022",
       duration: "10 months",
       location: "",
       summary:
@@ -124,7 +124,7 @@ export const PORTFOLIO = {
     {
       company: "Enbake Consulting",
       role: "Software Engineer",
-      period: "Mar 2021 – Dec 2021",
+      period: "Mar 2021 to Dec 2021",
       duration: "10 months",
       location: "",
       summary: "Built LOGITRACK, an IoT dashboard for live shipment tracking, using React.js, TypeScript, and REST APIs.",
@@ -134,7 +134,7 @@ export const PORTFOLIO = {
     {
       company: "Magic Software",
       role: "Digital Media Trainee",
-      period: "Jan 2020 – Feb 2021",
+      period: "Jan 2020 to Feb 2021",
       duration: "1 year 2 months",
       location: "",
       summary:
@@ -187,7 +187,7 @@ export const PORTFOLIO = {
 
   /* ───────────── Site copy ───────────── */
   seo: {
-    title: "Ayush Pathak — Senior Frontend Engineer",
+    title: "Ayush Pathak | Senior Frontend Engineer",
     description:
       "I build scalable, high-performance web applications using React.js, Next.js and modern frontend technologies. Ask my AI assistant about my experience, projects and skills.",
   },
@@ -381,13 +381,13 @@ export const PORTFOLIO = {
   },
 
   assistantPage: {
-    seoTitle: "AI Assistant — Ayush Pathak",
+    seoTitle: "AI Assistant | Ayush Pathak",
     seoDescription: "Chat with an AI assistant that answers questions about Ayush Pathak's experience, projects and skills.",
   },
 
   resumePage: {
     title: "Resume",
-    seoTitle: "Resume — Ayush Pathak",
+    seoTitle: "Resume | Ayush Pathak",
     seoDescription: "Resume of Ayush Pathak, Senior Frontend Engineer: experience, skills, education and projects.",
     summaryTitle: "Professional Summary",
     highlightsTitle: "Key Highlights",
@@ -416,7 +416,7 @@ export const PORTFOLIO = {
   },
 
   aboutPage: {
-    seoTitle: "About — Ayush Pathak",
+    seoTitle: "About | Ayush Pathak",
     seoDescription:
       "About Ayush Pathak, Senior Frontend Engineer at FITPASS: the products I've worked on, the frontend architecture I've designed and what I'm learning now.",
     eyebrow: "About Me",
@@ -452,7 +452,7 @@ export const PORTFOLIO = {
   },
 
   blogPage: {
-    seoTitle: "Blog — Ayush Pathak",
+    seoTitle: "Blog | Ayush Pathak",
     seoDescription:
       "Technical articles and learning notes by Ayush Pathak on AI engineering, RAG, React, Next.js, frontend architecture and performance.",
     title: "Blog",
@@ -478,7 +478,7 @@ export const PORTFOLIO = {
   },
 
   projectsPage: {
-    seoTitle: "Projects — Ayush Pathak",
+    seoTitle: "Projects | Ayush Pathak",
     seoDescription: "Selected frontend projects by Ayush Pathak: web apps, architecture, dashboards and performance work.",
     title: "Projects",
     subtitle: "Product work that I'm proud of.",
@@ -513,7 +513,7 @@ export const PORTFOLIO = {
   },
 
   experiencePage: {
-    seoTitle: "Experience — Ayush Pathak",
+    seoTitle: "Experience | Ayush Pathak",
     seoDescription: "Ayush Pathak's professional journey: roles, responsibilities and technologies.",
     title: "Experience",
     subtitle: "My professional journey and impact.",

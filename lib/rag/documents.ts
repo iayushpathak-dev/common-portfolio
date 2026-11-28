@@ -136,6 +136,59 @@ export function articleDocument(article: Article): KnowledgeDocument {
   }
 }
 
+const latest = (dates: string[]) => dates.reduce((a, b) => (b > a ? b : a), "2026-01-01")
+
+/**
+ * A list of every published article, grouped by category. A single long article can fill all
+ * retrieved slots for a question like "What have you written about Next.js?", so the list makes
+ * sure every article on the topic can be named. Each category is its own section, so it is
+ * retrieved on its own.
+ */
+export function articleIndexDocument(articles: Article[] = publishedArticles()): KnowledgeDocument | null {
+  if (articles.length === 0) return null
+  const byCategory = new Map<string, Article[]>()
+  for (const a of articles) byCategory.set(a.category, [...(byCategory.get(a.category) ?? []), a])
+  const sections = [...byCategory].map(
+    ([category, list]) =>
+      `## ${category} articles\n\n` +
+      list.map((a) => `- ${a.title} (${absoluteUrl(articleHref(a.slug))}): ${a.summary}`).join("\n"),
+  )
+  return {
+    id: "index-articles",
+    title: "All articles I have written",
+    url: absoluteUrl("/blog"),
+    contentType: "article",
+    tags: ["articles", "blog", "writing"],
+    categories: [...byCategory.keys()],
+    publicationStatus: "published",
+    updatedAt: latest(articles.map((a) => a.updatedAt)),
+    text: [
+      `The full list of articles I have published on my blog (${articles.length} in total), by topic. Use it for questions like "What have you written?", "Show me your blog posts" or "Which articles do you have about Next.js?".`,
+      ...sections,
+    ].join("\n\n"),
+  }
+}
+
+/** A list of every published project, for questions like "What projects have you built?". */
+export function projectIndexDocument(projects: Project[] = publishedProjects()): KnowledgeDocument | null {
+  if (projects.length === 0) return null
+  return {
+    id: "index-projects",
+    title: "All projects I have worked on",
+    url: absoluteUrl("/projects"),
+    contentType: "project",
+    tags: ["projects", "portfolio"],
+    categories: [],
+    publicationStatus: "published",
+    updatedAt: latest(projects.map((p) => p.updatedAt)),
+    text: [
+      `The full list of projects on my portfolio (${projects.length} in total). Use it for questions like "What projects have you built?" or "Show me your work".`,
+      "## Projects\n\n" +
+        projects.map((p) => `- ${p.title} (${absoluteUrl(projectHref(p.slug))}): ${p.summary}`).join("\n"),
+    ].join("\n\n"),
+  }
+}
+
 /** One question and answer, written so the question and its other phrasings are embedded with the answer. */
 export function faqDocument(entry: FaqEntry): KnowledgeDocument {
   return {
@@ -164,7 +217,9 @@ export function buildKnowledgeDocuments(): KnowledgeDocument[] {
     ...publishedProjects().map(projectDocument),
     ...publishedArticles().map(articleDocument),
     ...FAQ.map(faqDocument),
-  ].filter((d) => d.publicationStatus === "published")
+    articleIndexDocument(),
+    projectIndexDocument(),
+  ].filter((d): d is KnowledgeDocument => d !== null && d.publicationStatus === "published")
 }
 
 /** Returns a reason when a document can't be indexed safely, or null when it's valid. */

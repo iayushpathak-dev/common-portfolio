@@ -16,7 +16,7 @@ Some answers are better as UI: comparing three frameworks, showing a timeline, o
 ## Core concepts
 
 - **Component registry**: a fixed set of React components the model may use.
-- **Tool as UI intent**: each tool corresponds to a component; its input schema is the component's props.
+- **Tool as UI intent**: each tool corresponds to a component. Its input schema is the component's props.
 - **Typed tool parts**: the client receives tool calls and results as message parts and renders the matching component.
 - **States**: a tool part can be streaming its input, waiting for output, complete, or errored, and each state needs UI.
 
@@ -28,7 +28,7 @@ model ─► tool call "showProjectCard" { slug }  ─► server validates, load
 client: message.parts ─► part.type === "tool-showProjectCard" ─► <ProjectCard {...output} />
 ```
 
-The model never writes JSX or HTML. It only chooses a tool and arguments; the application validates them and renders its own components.
+The model never writes JSX or HTML. It only chooses a tool and arguments. The application validates them and renders its own components.
 
 ## Code example
 
@@ -59,12 +59,12 @@ Client: render parts by type.
 })}
 ```
 
-Exact part type names and states depend on the SDK version; check the installed version's documentation.
+Exact part type names and states depend on the SDK version. Check the installed version's documentation.
 
 ## Production considerations
 
 - **Allow-list data**: use enums or lookups so the model can only reference real records.
-- **Design system first**: generative components are ordinary components; they must follow the same tokens, spacing and accessibility rules.
+- **Design system first**: generative components are ordinary components. They must follow the same tokens, spacing and accessibility rules.
 - **Accessibility**: announce new content politely (`aria-live="polite"`), keep focus stable, label interactive elements.
 - **Skeletons** for pending tool calls so the layout doesn't jump.
 - **Persistence**: stored chats must re-render the same components later, so keep tool outputs serialisable and versioned.
@@ -72,8 +72,8 @@ Exact part type names and states depend on the SDK version; check the installed 
 
 ## Trade-offs and alternatives
 
-- **Generative UI vs Markdown.** Markdown tables and lists cover many cases with zero extra code; components add interactivity at the cost of more surface to maintain.
-- **Tool-based vs streamed server components.** Streaming React Server Components from the model loop is powerful but couples UI tightly to the server; tool parts rendered on the client keep a clean data contract.
+- **Generative UI vs Markdown.** Markdown tables and lists cover many cases with zero extra code. Components add interactivity at the cost of more surface to maintain.
+- **Tool-based vs streamed server components.** Streaming React Server Components from the model loop is powerful but couples UI tightly to the server. Tool parts rendered on the client keep a clean data contract.
 - **Model-chosen vs rule-chosen UI.** Sometimes simple rules ("if the answer cites three projects, show cards") are more predictable than letting the model decide.
 
 ## Common mistakes
@@ -85,6 +85,6 @@ Exact part type names and states depend on the SDK version; check the installed 
 
 ## Key takeaways
 
-- The model picks; the application renders.
+- The model picks. The application renders.
 - Tools double as component contracts.
 - Handle every state, keep components accessible and keep a text fallback.

@@ -29,7 +29,7 @@ The OWASP Top 10 for LLM Applications is a good checklist of these risks.
 Defences in order of strength:
 
 1. **Don't give the model what it must not leak.** No API keys, no private documents, no other users' data in the context. Only published content is indexed on this site.
-2. **Limit capabilities in code.** Tools are attached per route; personal questions never get web search; no tool can run code or write data.
+2. **Limit capabilities in code.** Tools are attached per route. Personal questions never get web search. No tool can run code or write data.
 3. **Validate and limit input.** Schema validation, maximum message length, maximum number of messages, allowed modes only.
 4. **Rate limit** per client to cap cost and abuse.
 5. **Route before the model.** Obvious injection attempts and out-of-scope requests get a fixed reply without a model call.
@@ -76,7 +76,7 @@ Escaping closing tags inside content stops a document from "closing" its own blo
 
 ## Production considerations
 
-- **Secrets stay server-side**: only use them in route handlers and server modules (`import "server-only"`); never prefix them with `NEXT_PUBLIC_`.
+- **Secrets stay server-side**: only use them in route handlers and server modules (`import "server-only"`). Never prefix them with `NEXT_PUBLIC_`.
 - **Protected admin endpoints**: reindexing requires a secret header and fails closed.
 - **Log safely**: no raw prompts or personal data in logs or analytics.
 - **Monitor** for spikes in blocked requests or token usage.
@@ -84,7 +84,7 @@ Escaping closing tags inside content stops a document from "closing" its own blo
 
 ## Trade-offs and alternatives
 
-- **Pattern-based injection detection vs classifiers.** Regex catches common phrasings cheaply but is easy to evade and can block innocent questions; ML classifiers catch more at extra cost. Neither is complete, so architecture matters most.
+- **Pattern-based injection detection vs classifiers.** Regex catches common phrasings cheaply but is easy to evade and can block innocent questions. ML classifiers catch more at extra cost. Neither is complete, so architecture matters most.
 - **Strict scope vs helpfulness.** Narrow scope reduces risk and cost but refuses some reasonable questions.
 - **Client-side storage vs server-side.** Keeping chat history in the browser avoids storing personal data on the server, but users lose it across devices.
 

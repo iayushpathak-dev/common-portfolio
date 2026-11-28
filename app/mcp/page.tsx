@@ -97,7 +97,7 @@ export default function McpPage() {
         <ul className="list-disc space-y-1 pl-5 text-sm text-foreground/80">
           <li>Every tool is read-only and only returns content that is already public on this site.</li>
           <li>Drafts, private pages and questions visitors ask the site&apos;s assistant are never exposed.</li>
-          <li>No AI model runs on my side for these tools; your assistant does the answering.</li>
+          <li>No AI model runs on my side for these tools. Your assistant does the answering.</li>
           <li>Requests are rate-limited per visitor.</li>
         </ul>
       </section>

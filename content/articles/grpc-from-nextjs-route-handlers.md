@@ -6,7 +6,7 @@ The integration itself was straightforward. The surprise was in the build: the s
 
 ## Problem statement
 
-- gRPC uses HTTP/2 framing and Protocol Buffers; browsers can't speak it without a gRPC-Web proxy.
+- gRPC uses HTTP/2 framing and Protocol Buffers. Browsers can't speak it without a gRPC-Web proxy.
 - `@grpc/grpc-js` with `@grpc/proto-loader` reads `.proto` files **at runtime, by path**, instead of importing them.
 - Next.js's `output: "standalone"` copies only the files it can trace from your code into `.next/standalone`. A path built at runtime is something it can't trace exactly.
 
@@ -43,7 +43,7 @@ The helper originally built the proto path from whatever the caller passed in:
 const absoluteProtoPath = path.join(process.cwd(), protoUrl); // protoUrl comes from the caller
 ```
 
-To be safe, Next.js's tracer has to assume a fully dynamic path under `process.cwd()` could point at **any** file in the project. So it traced the whole project into `.next/standalone`: source code, config and `.env`. Nothing fails when this happens, so it's easy to miss. The server runs normally; it just ships files it should never contain.
+To be safe, Next.js's tracer has to assume a fully dynamic path under `process.cwd()` could point at **any** file in the project. So it traced the whole project into `.next/standalone`: source code, config and `.env`. Nothing fails when this happens, so it's easy to miss. The server runs normally. It just ships files it should never contain.
 
 ### The fix, in two parts
 
@@ -103,13 +103,13 @@ If `.env` shows up, something is tracing too widely.
 
 - **Reuse clients.** Creating a client and parsing the proto on every request is slow. Cache the package definition and client per target at module level (they hold no user data, so sharing them across requests is fine).
 - **Deadlines.** Pass a deadline (`{ deadline: Date.now() + 3000 }`) so a slow gRPC server can't hold your Route Handler open.
-- **TLS between services.** `createInsecure()` is only acceptable inside a private network; use `createSsl()` otherwise.
+- **TLS between services.** `createInsecure()` is only acceptable inside a private network. Use `createSsl()` otherwise.
 - **Tracking must not block the user.** Fire-and-forget from the client, and respond quickly from the handler.
 
 ## Trade-offs and alternatives
 
 - **gRPC-Web with Envoy** lets the browser call gRPC (almost) directly, but adds a proxy to run, and you still need server-side validation.
-- **Generated static clients** (`protoc` with a JS/TS plugin) are imported like normal modules, so tracing just works and you get types; you need a code generation step.
+- **Generated static clients** (`protoc` with a JS/TS plugin) are imported like normal modules, so tracing just works and you get types. You need a code generation step.
 - **A REST endpoint on the backend** for events is simpler if you control the backend.
 
 ## Common mistakes
@@ -121,7 +121,7 @@ If `.env` shows up, something is tracing too widely.
 
 ## Key takeaways
 
-- Browsers talk JSON to a Route Handler; the Route Handler talks gRPC.
+- Browsers talk JSON to a Route Handler. The Route Handler talks gRPC.
 - A fully dynamic `fs` path can make Next.js trace the entire project, secrets included.
 - Keep runtime paths under a fixed folder and list that folder in `outputFileTracingIncludes`.
 - Inspect your build output, not just whether it runs.

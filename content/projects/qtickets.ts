@@ -10,7 +10,7 @@ export const qtickets: Project = {
   publicationStatus: "published",
   evidence: "Professional Experience",
   organization: "Elite Mindz",
-  period: "Feb 2022 – Nov 2022",
+  period: "Feb 2022 to Nov 2022",
   categories: ["Web App", "Integrations"],
   tags: ["React.js", "REST APIs", "Payments", "Seat Selection"],
   stack: ["React.js", "REST APIs", "Doha Bank payment gateway"],
@@ -29,7 +29,7 @@ Browse ──► Seat map (select seats) ──► Checkout ──► Doha Bank 
 \`\`\``,
     decisions: null,
     tradeoffs: `- **Seat holds:** temporarily reserving seats prevents double booking but needs expiry, otherwise abandoned checkouts block inventory.
-- **Payment confirmation:** trusting the browser redirect is simple but unreliable; confirming with the server (callbacks or status checks) is the safe source of truth.
+- **Payment confirmation:** trusting the browser redirect is simple but unreliable. Confirming with the server (callbacks or status checks) is the safe source of truth.
 - **Multi-region:** currency, language and time zones should come from configuration rather than conditionals scattered in the UI.`,
     limitations: null,
     impact: null,

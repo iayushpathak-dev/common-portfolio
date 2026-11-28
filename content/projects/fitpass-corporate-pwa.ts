@@ -11,7 +11,7 @@ export const fitpassCorporatePwa: Project = {
   publicationStatus: "published",
   evidence: "Professional Experience",
   organization: "FITPASS",
-  period: "Nov 2022 – Present",
+  period: "Nov 2022 to Present",
   categories: ["Web App", "Architecture"],
   tags: ["Next.js 16", "Server Components", "Server Actions", "Auth.js", "WebView", "BFF"],
   stack: [
@@ -75,7 +75,7 @@ Request ──► proxy.js (session check)
     decisions: `- **Secrets and identity only on the server.** Tokens, partner headers and user identity come from the encrypted session, never from the browser or request params.
 - No client-side encryption. A key shipped in the JS bundle can be read by anyone. HTTPS protects the network, and server-side payload encryption keeps its key on the server.
 - One backend call per need. For example, the cart is viewed once per checkout, and actions end with a server \`redirect()\` so the page isn't re-rendered with extra calls.
-- Shared screens, per-partner routes. Partners share the same screens; the partner in the session decides branding, entry route and which URLs are allowed.
+- Shared screens, per-partner routes. Partners share the same screens. The partner in the session decides branding, entry route and which URLs are allowed.
 - JavaScript over TypeScript, by team choice. TypeScript can come back file by file later.`,
     tradeoffs: `- **Server-first vs client-only SPA:** server rendering is faster to first content and keeps secrets off the device, but needs a running server and a session for every page, and works less well offline.
 - Web app in a WebView vs native app: one web codebase that updates instantly inside every partner app, but less access to device APIs.

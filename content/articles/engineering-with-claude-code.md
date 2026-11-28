@@ -65,16 +65,16 @@ A CI job that enforces the same checks on every pull request:
 
 ## Production considerations
 
-- **Secrets**: keep `.env` files out of the agent's output and out of commits; review any command that touches credentials.
+- **Secrets**: keep `.env` files out of the agent's output and out of commits. Review any command that touches credentials.
 - **Permissions**: approve destructive commands (deleting files, force pushes) explicitly.
 - **Dependencies**: check that new packages are necessary, maintained and compatible.
 - **Ownership**: you are responsible for merged code, regardless of who typed it.
 
 ## Trade-offs and alternatives
 
-- **Large vs small tasks.** Large tasks save prompting time but produce diffs that are hard to review; small tasks are slower but safer.
-- **Agent vs inline completion.** Inline completion suits local edits; an agent suits multi-file changes, refactors and investigation.
-- **Speed vs understanding.** Delegating everything can leave gaps in your own understanding of the codebase; ask the agent to explain decisions you'd need to defend in a review.
+- **Large vs small tasks.** Large tasks save prompting time but produce diffs that are hard to review. Small tasks are slower but safer.
+- **Agent vs inline completion.** Inline completion suits local edits. An agent suits multi-file changes, refactors and investigation.
+- **Speed vs understanding.** Delegating everything can leave gaps in your own understanding of the codebase. Ask the agent to explain decisions you'd need to defend in a review.
 
 ## Common mistakes
 

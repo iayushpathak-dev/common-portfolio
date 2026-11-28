@@ -10,7 +10,7 @@ export const nativeAppWebviewIntegration: Project = {
   publicationStatus: "published",
   evidence: "Professional Experience",
   organization: "FITPASS",
-  period: "Nov 2022 – Present",
+  period: "Nov 2022 to Present",
   categories: ["Web App", "Integrations"],
   tags: ["WebView", "Mobile", "Next.js", "Safe area", "Dark mode", "Third-party integration"],
   stack: ["Next.js App Router", "React.js", "Tailwind CSS", "postMessage", "Watch Your Health face scan"],
@@ -28,7 +28,7 @@ export const nativeAppWebviewIntegration: Project = {
 - Per-route config: a config list sets, for each route, whether it handles the safe area and shows its own header, so a new screen is one entry.
 - Native feel: fixed viewport without pinch zoom on app pages, safe-area padding where the app doesn't add it, and dark backgrounds when the app is in dark mode.
 - Screens: about, blog (list, search, tags, details), terms and conditions, partner terms, privacy policy, fair use policy, restriction notice, safety steps, referral programme FAQ, habit-building FAQ with an earning roadmap, payment and the yearly **user wrap**.
-- Update without a release: all of these change with a normal web deploy; the app always loads the latest version.
+- Update without a release: all of these change with a normal web deploy. The app always loads the latest version.
 
 **Check Your Health Score (third-party integration)**
 
@@ -50,7 +50,7 @@ FITPASS app (iOS / Android)
     decisions: `- **Web for screens that change often.** Content and simple flows ship with a web deploy instead of an app release.
 - The app tells the page how to look. Safe area, header and theme come in the URL, so one page works in every app version and mode.
 - Config per route, not code per route. Safe-area and header behaviour live in one list.
-- Third-party tool in an iframe. The vendor's scanner stays isolated; only its result message crosses into our page, and only from its origin.`,
+- Third-party tool in an iframe. The vendor's scanner stays isolated. Only its result message crosses into our page, and only from its origin.`,
     tradeoffs: `- **WebView vs native screens:** instant updates and one codebase for iOS and Android, but slower first load and less access to device features than native.
 - Settings in the URL: simple and stateless, but every param must be validated, and the URL is visible to anyone who copies it.
 - Embedding a vendor tool: fast to add a complex feature, but its look, uptime and data format depend on the vendor.`,
