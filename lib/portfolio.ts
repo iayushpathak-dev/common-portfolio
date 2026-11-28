@@ -11,7 +11,6 @@ import {
   Ellipsis,
   FileText,
   FolderOpen,
-  Globe,
   House,
   Info,
   Lightbulb,
@@ -216,7 +215,7 @@ export const PORTFOLIO = {
   hero: {
     greeting: "Hi, I'm",
     wave: "👋",
-    intro: "Ask me anything about my experience, projects, skills or the latest in frontend development.",
+    intro: "Ask me anything about my experience, projects, skills or the articles I've written.",
   },
 
   // label: desktop chip, shortLabel: mobile grid, prompt: what gets sent to the assistant
@@ -225,15 +224,15 @@ export const PORTFOLIO = {
     { label: PROMPTS.projects, shortLabel: "My projects", prompt: PROMPTS.projects, icon: FolderOpen },
     { label: PROMPTS.skills, shortLabel: "Key skills", prompt: PROMPTS.skills, icon: Zap },
     {
-      label: "Latest Next.js version?",
-      shortLabel: "Latest Next.js",
-      prompt: "What is the latest Next.js version and what's new in it?",
+      label: "How did you build this AI assistant?",
+      shortLabel: "This assistant",
+      prompt: "How did you build the AI assistant on this site?",
       icon: Info,
     },
     {
-      label: "Compare React vs Vue",
-      shortLabel: "React vs Vue",
-      prompt: "Compare React vs Vue for a large production app",
+      label: "What have you written about Next.js?",
+      shortLabel: "Next.js articles",
+      prompt: "What have you written about Next.js?",
       icon: Code,
     },
     { label: "How do you build apps that run inside WebViews?", shortLabel: "WebView apps", prompt: "How do you build web apps that run inside native app WebViews?", icon: Smartphone },
@@ -260,7 +259,6 @@ export const PORTFOLIO = {
   modes: {
     auto: { label: "Auto", description: "AI chooses the best source", icon: Sparkles },
     knowledge: { label: "My Knowledge", description: "My experience, projects, skills", icon: Database },
-    web: { label: "Web Search", description: "Latest technology information", icon: Globe },
   },
 
   composer: {
@@ -272,7 +270,6 @@ export const PORTFOLIO = {
   },
 
   chat: {
-    searchUnavailable: "Web search limit reached, so this answer uses my portfolio data only.",
     genericError: "Something went wrong while answering. Please try again.",
     notConfigured: "The assistant isn't configured yet: set GOOGLE_GENERATIVE_AI_API_KEY in .env.local.",
     retry: "Retry",
@@ -305,7 +302,6 @@ export const PORTFOLIO = {
     sourcesTitle: "Sources Used",
     sources: {
       knowledge: { title: "Personal Knowledge", subtitle: "Information from my portfolio data" },
-      web: { title: "Web Search", subtitle: "Latest information from internet" },
     },
     relatedTitle: "Related Sections",
     related: [
@@ -323,10 +319,10 @@ export const PORTFOLIO = {
       { label: "View GitHub", href: CONTACT.github, icon: GithubIcon },
     ],
     modelTitle: "Currently Using",
-    modelProvider: "Google AI via Vercel AI SDK",
+    modelProvider: "Vercel AI SDK",
     online: "Online",
     offline: "No API key",
-    modelNote: "Auto-selects between my knowledge and web search based on your question.",
+    modelNote: "Answers from my portfolio: experience, projects and articles.",
   },
 
   homePage: {

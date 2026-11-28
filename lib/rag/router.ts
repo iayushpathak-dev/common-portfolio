@@ -94,10 +94,12 @@ export function classify(question: string): Intent {
 }
 
 /**
- * The route for an intent, given the selected source mode and whether web search is available.
- * Personal questions never use web search. "unknown" is resolved after retrieval (see pipeline).
+ * The route for an intent. There is no web search: the assistant answers about Ayush from the
+ * portfolio, and technical questions from his articles (or general knowledge in Auto mode, see
+ * pipeline). "unknown" is resolved after retrieval.
  */
-export function routeFor(intent: Intent, mode: ChatMode): ChatRoute {
+// eslint-disable-next-line @typescript-eslint/no-unused-vars -- kept so callers pass the mode; routing no longer depends on it
+export function routeFor(intent: Intent, _mode: ChatMode): ChatRoute {
   switch (intent) {
     case "blocked":
       return "blocked"
@@ -106,9 +108,8 @@ export function routeFor(intent: Intent, mode: ChatMode): ChatRoute {
     case "personal":
       return "personal_rag"
     case "current":
-      return mode === "knowledge" ? "technical_rag" : "web_search"
     case "technical":
-      return mode === "web" ? "web_search" : "technical_rag"
+      return "technical_rag"
     case "unknown":
       return "out_of_scope"
   }

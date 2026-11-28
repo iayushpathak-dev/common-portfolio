@@ -3,17 +3,16 @@ import type { UIMessage } from "ai"
 import { PORTFOLIO } from "@/lib/portfolio"
 import type { ChatRoute } from "@/lib/rag/types"
 
-export const CHAT_MODES = ["auto", "knowledge", "web"] as const
+export const CHAT_MODES = ["auto", "knowledge"] as const
 
 export type ChatMode = (typeof CHAT_MODES)[number]
 
 export type AssistantMetadata = {
   createdAt?: number
   mode?: ChatMode
-  /** Which path answered: personal RAG, web search, general knowledge, a fixed reply… */
+  /** Which path answered: personal RAG, general knowledge, a fixed reply… */
   route?: ChatRoute
   requestId?: string
-  searchUnavailable?: boolean
 }
 
 export type AssistantMessage = UIMessage<AssistantMetadata>
@@ -25,6 +24,7 @@ export function sourceKind(route: ChatRoute | undefined): "portfolio" | "web" | 
     case "technical_rag":
     case "fallback":
       return "portfolio"
+    // Older saved chats can still hold answers from the removed web-search route.
     case "web_search":
       return "web"
     case "general":
@@ -39,7 +39,6 @@ export function sourceKind(route: ChatRoute | undefined): "portfolio" | "web" | 
 const MODE_TONES: Record<ChatMode, string> = {
   auto: "bg-primary text-primary-foreground",
   knowledge: "bg-success text-white",
-  web: "bg-blue-600 text-white",
 }
 
 /** Copy from PORTFOLIO.modes plus each mode's icon colour, in display order. */

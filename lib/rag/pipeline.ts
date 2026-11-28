@@ -65,12 +65,11 @@ export function runChat({
   return createUIMessageStream<AssistantMessage>({
     onError: (error) => userMessageFor(error),
     execute: async ({ writer }) => {
-      const meta = (route: ChatRoute, extra: { searchUnavailable?: boolean } = {}) => ({
+      const meta = (route: ChatRoute) => ({
         createdAt: Date.now(),
         mode,
         route,
         requestId: trace.requestId,
-        ...extra,
       })
 
       try {
@@ -155,17 +154,17 @@ async function generate({
   trace: Trace
   abortSignal?: AbortSignal
   now: () => Date
-  meta: (route: ChatRoute, extra?: { searchUnavailable?: boolean }) => object
+  meta: (route: ChatRoute) => object
 }) {
   const timeout = AbortSignal.timeout(deps.modelTimeoutMs ?? RAG_CONFIG.limits.modelTimeoutMs)
   const signal = abortSignal ? AbortSignal.any([abortSignal, timeout]) : timeout
 
-  const startWith = (choice: Omit<ModelChoice, "fallback">, r: ChatRoute, searchUnavailable: boolean, maxRetries: number) =>
+  const startWith = (choice: Omit<ModelChoice, "fallback">, maxRetries: number) =>
     streamText({
       model: choice.model,
       tools: choice.tools,
       providerOptions: choice.providerOptions,
-      instructions: buildInstructions({ route: r, chunks, today: now(), searchUnavailable }),
+      instructions: buildInstructions({ route, chunks, today: now() }),
       messages: history,
       maxOutputTokens: RAG_CONFIG.limits.maxOutputTokens,
       abortSignal: signal,
@@ -177,41 +176,20 @@ async function generate({
    * answers with the fallback instead (the primary isn't retried: a busy provider usually stays
    * busy for a while, and the fallback is faster than waiting).
    */
-  const start = async (r: ChatRoute, searchUnavailable = false) => {
-    const choice = deps.models({ webSearch: false })
-    if (!choice.fallback) return startWith(choice, r, searchUnavailable, 1)
-    const attempt = await peekForError(startWith(choice, r, searchUnavailable, 0))
+  const start = async () => {
+    const choice = deps.models()
+    if (!choice.fallback) return startWith(choice, 1)
+    const attempt = await peekForError(startWith(choice, 0))
     if (!attempt.error) return attempt.stream
     trace.set("fallback", errorClass(attempt.error))
-    return startWith(choice.fallback, r, searchUnavailable, 1)
+    return startWith(choice.fallback, 1)
   }
 
-  // Retrying a quota error only burns more quota; the web route falls back instead.
-  const startSearch = () => startWith(deps.models({ webSearch: true }), "web_search", false, 0)
-
-  let searchUnavailable = false
-  let stream: ReadableStream<TextStreamPart<ToolSet>>
   const modelStart = performance.now()
-
-  if (route === "web_search") {
-    // Search grounding has its own small quota and can fail on its own. If it does, answer
-    // without search (clearly flagged) instead of failing the whole request.
-    const attempt = await peekForError(startSearch())
-    if (attempt.error) {
-      trace.set("error", `search_${errorClass(attempt.error)}`)
-      searchUnavailable = true
-      route = chunks.length > 0 ? "technical_rag" : "general"
-      stream = await start(route, true)
-    } else {
-      stream = attempt.stream
-    }
-  } else {
-    stream = await start(route)
-  }
+  const stream = await start()
 
   trace.set("route", route)
-  trace.set("searchUnavailable", searchUnavailable)
-  writer.write({ type: "start", messageMetadata: meta(route, { searchUnavailable }) as AssistantMessage["metadata"] })
+  writer.write({ type: "start", messageMetadata: meta(route) as AssistantMessage["metadata"] })
 
   let failed = false
   let textChars = 0
@@ -238,8 +216,7 @@ async function generate({
     sendStart: false,
     sendFinish: false,
     sendReasoning: false,
-    // Web sources come from the search provider; portfolio sources are added below.
-    sendSources: route === "web_search",
+    sendSources: false, // portfolio sources are added below
     onError: userMessageFor,
   })
 
@@ -268,7 +245,7 @@ async function generate({
   }
 
   // Cite exactly the documents the model was given, one link per page.
-  if (!failed && route !== "general" && route !== "web_search") {
+  if (!failed && route !== "general") {
     for (const source of toSources(chunks)) {
       writer.write({ type: "source-url", sourceId: source.id, url: source.url, title: source.title })
     }

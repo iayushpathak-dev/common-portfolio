@@ -57,12 +57,6 @@ export function ChatMessage({ message, streaming }: { message: AssistantMessage;
 
         <RouteLabel route={message.metadata?.route} />
 
-        {message.metadata?.searchUnavailable && (
-          <p className="mt-3 flex items-center gap-1.5 text-xs text-muted-foreground">
-            <Globe className="size-3.5" /> {PORTFOLIO.chat.searchUnavailable}
-          </p>
-        )}
-
         {sources.length > 0 && (
           <div className="mt-3 flex flex-wrap gap-1.5">
             {sources.map((s) => {
