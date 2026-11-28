@@ -40,7 +40,7 @@ Key points:
 
 - `instructions` (called `system` in older versions) is the system prompt.
 - `result.stream` is a stream of typed parts: `text-delta`, `source`, `tool-call`, `finish` (with token usage), `error`.
-- `toUIMessageStream` turns those into UI message chunks; options like `sendSources` and `messageMetadata` control what the client receives.
+- `toUIMessageStream` turns those into UI message chunks. Options like `sendSources` and `messageMetadata` control what the client receives.
 - `createUIMessageStream({ execute })` lets you write your own chunks (for example, citations from your own retrieval) and merge the model's stream in.
 
 ## Code example
@@ -76,18 +76,18 @@ export async function POST(req: Request) {
 
 ## Production considerations
 
-- **Validate the request body** before converting messages; the client can send anything.
-- **Mask errors**: `onError` should return a safe message; log the real error server-side.
+- **Validate the request body** before converting messages. The client can send anything.
+- **Mask errors**: `onError` should return a safe message. Log the real error server-side.
 - **Abort**: pass `req.signal` as `abortSignal` so cancelled requests stop generating.
 - **Limits**: set `maxOutputTokens`, and `maxRetries` deliberately (retrying a quota error just burns quota).
 - **Usage**: read token usage from the `finish` part or `result.usage` and log it with a request ID.
-- **Version drift**: the SDK evolves quickly. Check the installed version's docs; names like `system` → `instructions` changed between majors.
+- **Version drift**: the SDK evolves quickly. Check the installed version's docs. Names like `system` → `instructions` changed between majors.
 
 ## Trade-offs and alternatives
 
-- **AI SDK vs provider SDKs.** The AI SDK makes switching providers easy and handles UI streaming; a provider's own SDK exposes vendor-specific features first.
-- **AI SDK vs LangChain-style frameworks.** The AI SDK is closer to the metal (functions, not chains), which makes behaviour easier to follow; heavier frameworks offer more ready-made components but more abstraction.
-- **Streaming vs non-streaming.** `generateText` is simpler for background jobs and evaluations; `streamText` is better for interactive UIs.
+- **AI SDK vs provider SDKs.** The AI SDK makes switching providers easy and handles UI streaming. A provider's own SDK exposes vendor-specific features first.
+- **AI SDK vs LangChain-style frameworks.** The AI SDK is closer to the metal (functions, not chains), which makes behaviour easier to follow. Heavier frameworks offer more ready-made components but more abstraction.
+- **Streaming vs non-streaming.** `generateText` is simpler for background jobs and evaluations. `streamText` is better for interactive UIs.
 
 ## Common mistakes
 
@@ -98,7 +98,7 @@ export async function POST(req: Request) {
 
 ## Key takeaways
 
-- Providers adapt vendors; Core generates; UI streams to React.
+- Providers adapt vendors. Core generates. UI streams to React.
 - A request flows: `useChat` → route handler → `streamText` → UI message stream → `useChat`.
 - Custom streams let you add sources and metadata alongside model output.
 - Validate input, mask errors, forward aborts and log usage.

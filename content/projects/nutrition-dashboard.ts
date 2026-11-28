@@ -10,7 +10,7 @@ export const nutritionDashboard: Project = {
   publicationStatus: "published",
   evidence: "Professional Experience",
   organization: "FITPASS",
-  period: "Nov 2022 – Present",
+  period: "Nov 2022 to Present",
   categories: ["Web App", "Architecture"],
   tags: ["React.js", "JSON-driven UI", "Schema-driven tables", "Admin dashboard", "CRUD"],
   stack: ["React.js", "JavaScript", "Configuration-driven UI", "REST APIs"],

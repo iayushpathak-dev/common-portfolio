@@ -39,9 +39,9 @@ The proxy (`proxy.js`, formerly middleware) looks at every request's query strin
 
 The browser doesn't call Meta directly for CAPI. It sends the event to our own Route Handler with `navigator.sendBeacon`, which the browser delivers **even if the page is navigating away**, falling back to `fetch`. The server then:
 
-- reads the client IP from `x-forwarded-for` and the user agent from headers;
-- reads the `_fbp` and `_fbc` cookies;
-- hashes email, phone, first name and last name;
+- reads the client IP from `x-forwarded-for` and the user agent from headers
+- reads the `_fbp` and `_fbc` cookies
+- hashes email, phone, first name and last name
 - posts to the Conversions API with the access token, which stays on the server.
 
 Events are only sent in production, so test traffic doesn't pollute the ad account.
@@ -122,9 +122,9 @@ export async function trackMetaEvent({ event, eventId, user = {}, customData = {
 
 ## Trade-offs and alternatives
 
-- **Google Tag Manager server-side** or a CDP like Segment can fan out events for you; that's less code, but one more paid service.
+- **Google Tag Manager server-side** or a CDP like Segment can fan out events for you. That's less code, but one more paid service.
 - **Server-only tracking** is reliable but loses browser context (scroll, clicks) unless you send it explicitly.
-- **`localStorage` vs cookies for attribution**: `localStorage` is easier on the client; a cookie can be read on the server.
+- **`localStorage` vs cookies for attribution**: `localStorage` is easier on the client. A cookie can be read on the server.
 
 ## Common mistakes
 

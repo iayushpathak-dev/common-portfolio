@@ -11,7 +11,7 @@ export const fitpassWebsiteRendering: Project = {
   publicationStatus: "published",
   evidence: "Professional Experience",
   organization: "FITPASS",
-  period: "Nov 2022 – Present",
+  period: "Nov 2022 to Present",
   categories: ["Web App", "Performance"],
   tags: ["Next.js", "App Router", "SEO", "SSR", "Core Web Vitals", "Analytics", "Docker"],
   stack: [
@@ -72,7 +72,7 @@ Visitor ──► nginx ──► Next.js standalone server (Docker / k8s)
     limitations: null,
     impact: `Measured with PageSpeed Insights on the homepage (23 Nov 2026):
 
-- Core Web Vitals: passed on both mobile and desktop for real users (Chrome UX Report, 28 days). LCP 1.6 s, INP 110 ms, CLS 0 on mobile; LCP 1.3 s, INP 69 ms, CLS 0 on desktop.
+- Core Web Vitals: passed on both mobile and desktop for real users (Chrome UX Report, 28 days). LCP 1.6 s, INP 110 ms, CLS 0 on mobile. LCP 1.3 s, INP 69 ms, CLS 0 on desktop.
 - Lighthouse: SEO 100, Best Practices 100, Accessibility 96 on both mobile and desktop.
 - Zero layout shift in lab and field data, from the reserved hero aspect ratios.`,
     lessons: "Field data and lab scores can disagree: real users pass Core Web Vitals, while Lighthouse's throttled mobile run still points at JavaScript and third-party scripts as the next thing to cut.",

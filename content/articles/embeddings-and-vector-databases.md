@@ -36,7 +36,7 @@ If vectors are normalised to length 1, cosine similarity is just the dot product
 
 ### Two embedding "modes"
 
-Some models embed queries and documents slightly differently. Gemini embedding models accept a task type such as `RETRIEVAL_DOCUMENT` for stored passages and `RETRIEVAL_QUERY` for questions, which improves search quality. Always use the same model (and dimensions) for both sides; vectors from different models are not comparable.
+Some models embed queries and documents slightly differently. Gemini embedding models accept a task type such as `RETRIEVAL_DOCUMENT` for stored passages and `RETRIEVAL_QUERY` for questions, which improves search quality. Always use the same model (and dimensions) for both sides. Vectors from different models are not comparable.
 
 ### What the database adds
 
@@ -100,17 +100,17 @@ Querying:  question ─► embed (RETRIEVAL_QUERY) ─► query topK + filter �
 
 ## Production considerations
 
-- **Fix the dimensions** when you create the index; changing the model or dimensions means re-embedding everything.
+- **Fix the dimensions** when you create the index. Changing the model or dimensions means re-embedding everything.
 - **Store useful metadata** (title, URL, content type, status, a content hash) so results can be cited and filtered without another lookup.
-- **Respect metadata size limits** of your provider; store a chunk's text, not the whole document.
-- **Quotas**: embedding calls and vector operations both count towards free-tier limits. Upstash Vector's free plan, for example, allows 10,000 queries plus updates per day; re-embedding unchanged content wastes that budget.
+- **Respect metadata size limits** of your provider. Store a chunk's text, not the whole document.
+- **Quotas**: embedding calls and vector operations both count towards free-tier limits. Upstash Vector's free plan, for example, allows 10,000 queries plus updates per day. Re-embedding unchanged content wastes that budget.
 - **Scores are relative**: a similarity of 0.7 isn't "70% confident". Thresholds depend on the model and must be tuned with real questions.
 
 ## Trade-offs and alternatives
 
-- **Hosted vector DB vs Postgres + pgvector.** A hosted service is quick to start and serverless-friendly; pgvector keeps vectors next to relational data and allows SQL joins.
-- **Dense vs hybrid search.** Dense embeddings capture meaning but can miss exact terms like product codes; hybrid search adds keyword (sparse) scoring.
-- **Dimensions.** Fewer dimensions mean cheaper storage and faster queries with a small quality cost; many models support reduced output dimensions.
+- **Hosted vector DB vs Postgres + pgvector.** A hosted service is quick to start and serverless-friendly. With pgvector, vectors sit next to relational data and you can use SQL joins.
+- **Dense vs hybrid search.** Dense embeddings capture meaning but can miss exact terms like product codes. Hybrid search adds keyword (sparse) scoring.
+- **Dimensions.** Fewer dimensions mean cheaper storage and faster queries with a small quality cost. Many models support reduced output dimensions.
 
 ## Common mistakes
 
@@ -122,7 +122,7 @@ Querying:  question ─► embed (RETRIEVAL_QUERY) ─► query topK + filter �
 
 ## Key takeaways
 
-- Embeddings turn meaning into geometry; cosine similarity measures closeness.
+- Embeddings turn meaning into geometry. Cosine similarity measures closeness.
 - Use the same model and dimensions for queries and documents.
 - Vector databases add persistence, fast approximate search and metadata filters.
-- Tune thresholds with evaluation; never read scores as confidence.
+- Tune thresholds with evaluation. Never read scores as confidence.

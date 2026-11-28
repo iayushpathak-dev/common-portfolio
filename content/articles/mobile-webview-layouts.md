@@ -23,7 +23,7 @@ Mobile WebViews differ from desktop browsers in four ways that affect layout:
 ## Core concepts
 
 - **`100vh` vs `100dvh`**: on mobile, `100vh` is the height with the toolbar hidden, so a `100vh` page is taller than the visible area. `dvh` follows the visible height.
-- **`viewport-fit=cover`** lets the page draw under the notch; `env(safe-area-inset-*)` tells you how much to pad.
+- **`viewport-fit=cover`** lets the page draw under the notch. `env(safe-area-inset-*)` tells you how much to pad.
 - **`interactive-widget=resizes-content`** makes Android shrink the layout when the keyboard opens. iOS ignores it and draws the keyboard over the page.
 - **`visualViewport`**: a browser API that reports the area actually visible, keyboard excluded.
 
@@ -70,7 +70,7 @@ Screens with forms are a fixed-height shell: header, a `flex-1 overflow-auto` sc
 ### 5. Small things that matter
 
 - **Inputs at least 16px.** Smaller inputs make iOS zoom in on focus.
-- **`overscroll-behavior: none`** on `html` and `body` removes the iOS rubber band (iOS 16+) and Android pull-to-refresh; inner scroll areas use `overscroll-contain`.
+- **`overscroll-behavior: none`** on `html` and `body` removes the iOS rubber band (iOS 16+) and Android pull-to-refresh. Inner scroll areas use `overscroll-contain`.
 - **`text-size-adjust: 100%`**, no tap highlight, `touch-action: manipulation`.
 - **`formatDetection`** off, so iOS doesn't turn numbers into phone links.
 - **No black flash.** A page with its own theme sets `data-page-theme` on its root, and `:root:has([data-page-theme=dark])` gives `body` the same colour during the screen transition.
@@ -121,12 +121,12 @@ A form screen:
 
 - **Ask the native team for two settings.** Android: `windowSoftInputMode="adjustResize"`. iOS WKWebView: `scrollView.bounces = false` and `contentInsetAdjustmentBehavior = .never`, so the page handles the safe area itself.
 - **Test on real old devices.** Desktop device mode doesn't reproduce the keyboard, the toolbar or missing CSS features.
-- **Polyfills.** Next.js polyfills some newer JS (`Array.prototype.at`, `Object.hasOwn`); newer APIs like `structuredClone` or `toSorted` need your own polyfill or must be avoided.
+- **Polyfills.** Next.js polyfills some newer JS (`Array.prototype.at`, `Object.hasOwn`). Newer APIs like `structuredClone` or `toSorted` need your own polyfill or must be avoided.
 
 ## Trade-offs and alternatives
 
 - **Tailwind 3** supports older browsers without the extra PostCSS plugin, but you lose Tailwind 4's CSS-first config and `@utility`.
-- **Fixed bottom bars** are simpler to write but need keyboard handling on iOS; a flex shell needs none.
+- **Fixed bottom bars** are simpler to write but need keyboard handling on iOS. A flex shell needs none.
 - **Disabling zoom** prevents the iOS focus zoom, but it hurts accessibility. 16px inputs fix the same problem.
 
 ## Common mistakes
@@ -140,5 +140,5 @@ A form screen:
 
 - Size with `dvh` and a JavaScript fallback, never `100vh`.
 - Safe-area insets plus spacing, as utilities, on every screen.
-- On iOS you have to handle the keyboard yourself; a flex shell does most of it.
+- On iOS you have to handle the keyboard yourself. A flex shell does most of it.
 - Check what your CSS framework needs from the browser before you ship it to old WebViews.

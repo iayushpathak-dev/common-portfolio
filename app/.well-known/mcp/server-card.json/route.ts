@@ -7,7 +7,7 @@ import { absoluteUrl } from "@/lib/site"
 export function GET() {
   return Response.json({
     name: MCP_SERVER_NAME,
-    title: "Ayush Pathak — portfolio",
+    title: "Ayush Pathak portfolio",
     version: MCP_VERSION,
     description: "Read-only access to Ayush Pathak's published portfolio: profile, case studies, articles and semantic search.",
     endpoints: [{ transport: "streamable-http", url: MCP_ENDPOINT }],

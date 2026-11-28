@@ -99,3 +99,23 @@ describe("FAQ knowledge", () => {
     for (const d of faqDocs) expect(chunkDocument(d).length, d.id).toBe(1)
   })
 })
+
+describe("article and project index documents", () => {
+  it("lists every published article (and no drafts), one section per category", async () => {
+    const { articleIndexDocument } = await import("@/lib/rag/documents")
+    const { publishedArticles, ARTICLES } = await import("@/content")
+    const index = articleIndexDocument()!
+    for (const a of publishedArticles()) expect(index.text).toContain(a.title)
+    for (const a of ARTICLES.filter((x) => x.publicationStatus !== "published")) expect(index.text).not.toContain(a.title)
+    const nextjs = publishedArticles().filter((a) => a.category === "Next.js")
+    expect(nextjs.length).toBeGreaterThan(1)
+    const { chunkDocument } = await import("@/lib/rag/chunk")
+    const section = chunkDocument(index).find((c) => c.text.includes("Next.js articles"))!
+    for (const a of nextjs) expect(section.text).toContain(a.title)
+  })
+
+  it("is part of the indexed knowledge base", () => {
+    expect(docs.some((d) => d.id === "index-articles")).toBe(true)
+    expect(docs.some((d) => d.id === "index-projects")).toBe(true)
+  })
+})

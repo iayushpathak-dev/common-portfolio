@@ -41,7 +41,7 @@ The safe version has three parts:
 2. **A provider** that creates the store once per mount: once per request on the server, and once per page load in the browser.
 3. **A hook** that reads the store from context and takes a selector.
 
-`useState(() => createAppStore(initState))` matters here: the factory runs once per provider instance, and the store survives re-renders. `useRef` works too; `useMemo` doesn't guarantee it.
+`useState(() => createAppStore(initState))` matters here: the factory runs once per provider instance, and the store survives re-renders. `useRef` works too. `useMemo` doesn't guarantee it.
 
 ### What we keep out of the store
 
@@ -49,7 +49,7 @@ The safe version has three parts:
 - **Server state** (lists, search results): that's React Query's job, with caching and refetching.
 - **Anything the server needs on the first render**: Zustand and `localStorage` don't exist on the server. In our checkout flow, the last order id goes into an httpOnly cookie instead, so the order page can read it on the server.
 
-What's left for Zustand is small: UI state shared by distant client components. We also decided not to persist the store; it lives in memory only.
+What's left for Zustand is small: UI state shared by distant client components. We also decided not to persist the store. It lives in memory only.
 
 ## Code example
 
@@ -100,7 +100,7 @@ The provider sits in `app/providers.js`, which the root layout wraps around the 
 
 - **Pass only what the client needs** as `initState`. Anything you put there is serialized into the HTML.
 - **Never put tokens in client state.** Our backend token lives in the encrypted session cookie and is read only on the server.
-- **Use selectors.** `useAppStore((s) => s.user)` re-renders only when `user` changes; `useAppStore((s) => s)` re-renders on every change.
+- **Use selectors.** `useAppStore((s) => s.user)` re-renders only when `user` changes. `useAppStore((s) => s)` re-renders on every change.
 
 ## Trade-offs and alternatives
 
@@ -119,4 +119,4 @@ The provider sits in `app/providers.js`, which the root layout wraps around the 
 
 - On the server, module-level state is shared between users.
 - Create one store per request with a factory and a context provider.
-- Keep the client store small; server data and page-open data belong elsewhere.
+- Keep the client store small. Server data and page-open data belong elsewhere.

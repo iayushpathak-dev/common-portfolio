@@ -94,17 +94,17 @@ it("does nothing on a second run", async () => {
 
 ## Production considerations
 
-- **Run deterministic tests in CI**; run provider-backed evaluations on demand (they cost quota and vary slightly).
-- **Version the eval set** with the content; when content changes, expected sources may change too.
+- **Run deterministic tests in CI**. Run provider-backed evaluations on demand (they cost quota and vary slightly).
+- **Version the eval set** with the content. When content changes, expected sources may change too.
 - **Track results over time** so you notice regressions after prompt or threshold changes.
 - **Manual checklist** for things automation can't easily check, like tone and helpfulness.
-- **Don't over-fit** thresholds to a tiny dataset; add real (anonymised) questions over time.
+- **Don't over-fit** thresholds to a tiny dataset. Add real (anonymised) questions over time.
 
 ## Trade-offs and alternatives
 
-- **LLM-as-judge vs human review.** A model can grade grounding at scale but has its own biases; humans are accurate but slow. Use a model judge for trends and humans for spot checks.
-- **Evaluation frameworks vs custom scripts.** Frameworks such as Ragas provide ready-made metrics; a small custom script is easier to understand and enough for a small corpus.
-- **Real providers vs fakes.** Fakes make tests fast and stable; only real providers reveal retrieval quality.
+- **LLM-as-judge vs human review.** A model can grade grounding at scale but has its own biases. Humans are accurate but slow. Use a model judge for trends and humans for spot checks.
+- **Evaluation frameworks vs custom scripts.** Frameworks such as Ragas provide ready-made metrics. A small custom script is easier to understand and enough for a small corpus.
+- **Real providers vs fakes.** Fakes make tests fast and stable. Only real providers reveal retrieval quality.
 
 ## Common mistakes
 
@@ -116,7 +116,7 @@ it("does nothing on a second run", async () => {
 
 ## Key takeaways
 
-- Most of a RAG system is deterministic code; test it like any other code.
+- Most of a RAG system is deterministic code. Test it like any other code.
 - Evaluate retrieval and grounding with a versioned dataset and simple metrics.
 - Include abstention, scope and injection cases.
-- Keep paid evaluations out of CI; run them deliberately.
+- Keep paid evaluations out of CI. Run them deliberately.

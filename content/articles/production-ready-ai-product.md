@@ -41,7 +41,7 @@ client ─► edge/CDN ─► API route
 | Cache | Safe? | Notes |
 |---|---|---|
 | Query embeddings | Yes | Same text + same model → same vector. Key by model and dimensions. |
-| Retrieval results | With care | Must be invalidated when the index changes; key by index version. |
+| Retrieval results | With care | Must be invalidated when the index changes. Key by index version. |
 | Full answers | Rarely | Only for identical, non-personal, non-time-sensitive questions. |
 | Static pages and content | Yes | Ordinary web caching. |
 | Provider prompt caching | Yes | Reuses a long, stable prompt prefix to cut cost and latency where supported. |
@@ -50,8 +50,8 @@ client ─► edge/CDN ─► API route
 
 - Retrieval instead of sending everything.
 - Output token limits.
-- Cheaper models for routing or classification; larger models only where needed.
-- Rate limits per client; daily budgets with alerts.
+- Cheaper models for routing or classification. Larger models only where needed.
+- Rate limits per client. Daily budgets with alerts.
 - Skip the model entirely for out-of-scope or no-context cases.
 
 ### Scaling serverless AI endpoints
@@ -64,7 +64,7 @@ client ─► edge/CDN ─► API route
 
 | Failure | Behaviour |
 |---|---|
-| Model quota exceeded | Clear "try again shortly" message; don't retry immediately |
+| Model quota exceeded | Clear "try again shortly" message. Don't retry immediately |
 | Search unavailable | Answer without search, labelled |
 | Vector DB down | Fallback message (or a smaller, static context) and an alert |
 | Timeout | Abort, show retry |
@@ -97,14 +97,14 @@ export async function cachedEmbed(text: string, embed: (t: string) => Promise<nu
 - **Feature flags** to switch models or disable features quickly.
 - **Evaluation in CI or before deploy** for prompt and retrieval changes.
 - **Observability** with request IDs, route, timings, tokens, errors.
-- **Privacy**: minimise stored personal data; document retention.
+- **Privacy**: minimise stored personal data. Document retention.
 - **Documentation**: future you needs to know why thresholds and limits are set as they are.
 
 ## Trade-offs and alternatives
 
-- **Managed services vs self-hosting.** Managed vector databases and model APIs are fast to adopt; self-hosting gives control and possibly lower cost at scale, with operational burden.
-- **Response caching vs freshness.** Cached answers are cheap but can go stale or leak context between users; be conservative.
-- **One big model vs routing across models.** One model is simpler; routing saves money but needs evaluation per route.
+- **Managed services vs self-hosting.** Managed vector databases and model APIs are fast to adopt. Self-hosting gives control and possibly lower cost at scale, with operational burden.
+- **Response caching vs freshness.** Cached answers are cheap but can go stale or leak context between users. Be conservative.
+- **One big model vs routing across models.** One model is simpler. Routing saves money but needs evaluation per route.
 
 ## Common mistakes
 
@@ -117,6 +117,6 @@ export async function cachedEmbed(text: string, embed: (t: string) => Promise<nu
 ## Key takeaways
 
 - Put validation, limits and routing in front of every model call.
-- Cache what is deterministic; version what depends on content.
+- Cache what is deterministic. Version what depends on content.
 - Design explicit fallbacks for each dependency.
 - Gate changes with evaluation, and observe everything except private content.

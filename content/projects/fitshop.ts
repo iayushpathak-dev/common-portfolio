@@ -11,7 +11,7 @@ export const fitshop: Project = {
   publicationStatus: "published",
   evidence: "Professional Experience",
   organization: "FITPASS",
-  period: "Nov 2022 – Present",
+  period: "Nov 2022 to Present",
   categories: ["Web App", "Architecture"],
   tags: ["Next.js App Router", "E-commerce", "Server Components", "Server Actions", "Product Variants", "Cart"],
   stack: ["Next.js App Router", "React Server Components", "Server Actions", "React Context", "Route Handlers", "Tailwind CSS"],
@@ -51,7 +51,7 @@ Client layout (React Context: cart, variant picker, loading lock)
 - Options vs variants. The UI works with what users understand (colour, size). One matcher converts their picks into the SKU the backend understands.
 - Normalise the cart once, read it everywhere. Turning the server cart into a quantity map after each change keeps every button simple and consistent.
 - Encrypted product and category URLs. IDs and filters travel encrypted in the URL instead of as raw query parameters.`,
-    tradeoffs: `- **Server Components** send less JavaScript and keep data access on the server, but can't use state or effects; the cart, pickers and steppers need Client Components.
+    tradeoffs: `- **Server Components** send less JavaScript and keep data access on the server, but can't use state or effects. The cart, pickers and steppers need Client Components.
 - Server Actions vs a BFF route for mutations: Server Actions remove hand-written endpoints, but they are still public HTTP endpoints. A single BFF route keeps encryption, identity and logging in one place, at the cost of one more layer.
 - Client-side cart state: instant UI updates and one source of truth for every button, but the cart must be refetched and re-normalised after each change to stay in sync with the server.
 - Matching variants on the client: fast and no extra requests, but it depends on consistent option naming from the catalogue data.`,

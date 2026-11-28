@@ -20,7 +20,7 @@ A naive implementation (send a request, wait, render the reply) produces a UI th
 
 **Status machine.** A chat request moves through `ready → submitted → streaming → ready`, or ends in `error`. The UI should look different in each state.
 
-**Server-Sent Events (SSE).** The server keeps the HTTP response open and writes small events as they're produced; the browser appends them to the message.
+**Server-Sent Events (SSE).** The server keeps the HTTP response open and writes small events as they're produced. The browser appends them to the message.
 
 ## Technical explanation
 
@@ -108,7 +108,7 @@ On this site the chat is split into small components: a sidebar with saved chats
 ## Production considerations
 
 - **Validate input on the server** (message count, text length, allowed modes). The client is not a security boundary.
-- **Rate-limit** the endpoint; every request costs money.
+- **Rate-limit** the endpoint. Every request costs money.
 - **Show useful errors**: quota reached, network failure, generic failure. Never show stack traces.
 - **Accessibility**: label the input, announce errors with `role="alert"`, keep focus in the composer, support keyboard submission.
 - **Auto-scroll carefully**: scroll to new content only if the user is already near the bottom.
@@ -117,8 +117,8 @@ On this site the chat is split into small components: a sidebar with saved chats
 
 ## Trade-offs and alternatives
 
-- **SDK vs hand-written SSE.** The SDK handles the stream protocol, parts and status; writing it yourself gives full control but means re-implementing reconnection and part merging.
-- **Client vs server persistence.** `localStorage` is private and free but per-device; a database enables history across devices but needs auth and data retention rules.
+- **SDK vs hand-written SSE.** The SDK handles the stream protocol, parts and status. Writing it yourself gives full control but means re-implementing reconnection and part merging.
+- **Client vs server persistence.** `localStorage` is private and free but per-device. A database enables history across devices but needs auth and data retention rules.
 - **Streaming vs waiting.** Streaming improves perceived speed but makes post-processing (like validating the whole answer) harder.
 
 ## Common mistakes
@@ -133,5 +133,5 @@ On this site the chat is split into small components: a sidebar with saved chats
 
 - Treat chat as a state machine with streaming as a first-class state.
 - Use typed message parts for text, sources and tools.
-- Validate and rate-limit on the server; forward abort signals.
+- Validate and rate-limit on the server. Forward abort signals.
 - Render Markdown safely and design for accessibility from the start.

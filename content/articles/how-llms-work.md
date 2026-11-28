@@ -25,7 +25,7 @@ After reading this you should be able to:
 
 ## Core concepts
 
-**Token.** Models don't read characters or words; they read tokens, which are chunks of text from a fixed vocabulary. Common English words are often one token; rare words, code and many non-English scripts are split into several. A rough rule for English is about **4 characters per token**, but always measure with the provider's token counter.
+**Token.** Models don't read characters or words. They read tokens, which are chunks of text from a fixed vocabulary. Common English words are often one token. Rare words, code and many non-English scripts are split into several. A rough rule for English is about **4 characters per token**, but always measure with the provider's token counter.
 
 **Context window.** The maximum number of tokens the model can consider at once, counting *both* the input (instructions, history, retrieved documents) and the output it generates.
 
@@ -58,7 +58,7 @@ Two phases matter for latency:
 
 ### Temperature and determinism
 
-Temperature rescales the probabilities before sampling. Low temperature makes the most likely token win almost every time (more predictable); higher temperature spreads probability out (more varied). Even at temperature 0, providers don't always guarantee identical outputs, so don't build features that depend on exact repeatability.
+Temperature rescales the probabilities before sampling. Low temperature makes the most likely token win almost every time (more predictable). Higher temperature spreads probability out (more varied). Even at temperature 0, providers don't always guarantee identical outputs, so don't build features that depend on exact repeatability.
 
 ### What the context window really limits
 
@@ -95,7 +95,7 @@ const result = streamText({
 })
 ```
 
-The 4-characters rule is only an estimate; use the provider's token-counting endpoint when accuracy matters.
+The 4-characters rule is only an estimate. Use the provider's token-counting endpoint when accuracy matters.
 
 ## Production considerations
 
@@ -103,13 +103,13 @@ The 4-characters rule is only an estimate; use the provider's token-counting end
 - **Latency** grows with prompt length (prefill) and answer length (decode). Stream responses so users see progress.
 - **Limits**: set `maxOutputTokens` so a runaway answer can't consume your budget.
 - **History**: trim or summarise old messages instead of sending the whole conversation forever.
-- **Logging**: record token usage per request; it's the main driver of cost.
+- **Logging**: record token usage per request. It's the main driver of cost.
 
 ## Trade-offs and alternatives
 
-- **Bigger context window vs retrieval.** Sending everything is simple but slow and expensive; retrieving only relevant passages (RAG) keeps prompts small.
+- **Bigger context window vs retrieval.** Sending everything is simple but slow and expensive. Retrieving only relevant passages (RAG) keeps prompts small.
 - **Smaller vs larger models.** Small models are cheaper and faster, large ones reason better. Many products route easy requests to small models.
-- **Summarising history vs truncating.** Summaries keep meaning but cost an extra model call; truncation is free but forgets.
+- **Summarising history vs truncating.** Summaries keep meaning but cost an extra model call. Truncation is free but forgets.
 
 ## Common mistakes
 
@@ -117,11 +117,11 @@ The 4-characters rule is only an estimate; use the provider's token-counting end
 - Forgetting that the system prompt and retrieved documents are sent on *every* request.
 - Not setting an output limit.
 - Assuming temperature 0 means perfectly deterministic output.
-- Assuming a long context window means the model uses all of it equally well; information in the middle of very long prompts can be used less reliably.
+- Assuming a long context window means the model uses all of it equally well. Information in the middle of very long prompts can be used less reliably.
 
 ## Key takeaways
 
-- Models work in tokens; measure cost, limits and latency in tokens.
+- Models work in tokens. Measure cost, limits and latency in tokens.
 - The context window covers input and output together.
-- Generation is a loop of next-token predictions; streaming exposes that loop to users.
+- Generation is a loop of next-token predictions. Streaming exposes that loop to users.
 - Control cost with output limits, history trimming and retrieval.

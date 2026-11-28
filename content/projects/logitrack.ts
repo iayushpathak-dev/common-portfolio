@@ -9,7 +9,7 @@ export const logitrack: Project = {
   publicationStatus: "published",
   evidence: "Professional Experience",
   organization: "Enbake Consulting",
-  period: "Mar 2021 – Dec 2021",
+  period: "Mar 2021 to Dec 2021",
   categories: ["Web App"],
   tags: ["React.js", "TypeScript", "IoT", "Dashboards"],
   stack: ["React.js", "TypeScript", "REST APIs"],
@@ -24,7 +24,7 @@ export const logitrack: Project = {
 IoT devices ──► backend ──► REST APIs ──► React + TypeScript dashboard (live shipment views)
 \`\`\``,
     decisions: null,
-    tradeoffs: `- **Polling vs push:** polling REST APIs is simple and cache-friendly; WebSockets or Server-Sent Events push updates instantly but add connection management.
+    tradeoffs: `- **Polling vs push:** polling REST APIs is simple and cache-friendly. WebSockets or Server-Sent Events push updates instantly but add connection management.
 - **Rendering many items:** virtualised lists and memoised rows keep large, frequently updating tables responsive.`,
     limitations: null,
     impact: null,

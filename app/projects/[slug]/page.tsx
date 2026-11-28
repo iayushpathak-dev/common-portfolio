@@ -35,7 +35,7 @@ export async function generateMetadata({ params }: PageProps<"/projects/[slug]">
   const project = getProject((await params).slug);
   if (!project) return {};
   return pageMetadata({
-    title: `${project.title} — ${profile.name}`,
+    title: `${project.title} | ${profile.name}`,
     description: project.summary,
     path: projectHref(project.slug),
     type: "article",

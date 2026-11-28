@@ -26,7 +26,7 @@ It's easy to secure the endpoint you wrote and miss the ones that came with the 
 
 - **Severity.** *High*: a logged-in user can abuse it now. *Medium*: real risk that needs a fix or a backend answer before production. *Low*: hardening.
 - **Owner.** Many issues can't be fixed in the frontend alone: ownership checks belong to the backend, rate limits to the gateway, host headers to DevOps.
-- **Defence in depth.** The proxy is a first check; every Server Action and API route checks the session again; the backend validates the user on every call.
+- **Defence in depth.** The proxy is a first check. Every Server Action and API route checks the session again. The backend validates the user on every call.
 
 ## Technical explanation
 
@@ -34,7 +34,7 @@ It's easy to secure the endpoint you wrote and miss the ones that came with the 
 
 Auth.js exposes `GET` and `POST /api/auth/session`. With a JWT session and a `jwt` callback that merges `trigger === "update"` data into the token, any logged-in user can fetch a CSRF token and POST new values for their own session. If the server later trusts those fields (a corporate id, a mobile number) to build backend headers, the user can change who they appear to be.
 
-**Fix:** close the endpoint (we return 404 for both methods; nothing in the app needs it because `auth()` and `unstable_update` run on the server), and only accept a fixed allowlist of fields in the `jwt` update merge.
+**Fix:** close the endpoint (we return 404 for both methods, since nothing in the app needs it: `auth()` and `unstable_update` run on the server), and only accept a fixed allowlist of fields in the `jwt` update merge.
 
 ### 2. Temporary logs that print tokens
 
@@ -46,13 +46,13 @@ A "log the full auth response until we confirm its shape" line printed tokens an
 
 Same issue on the client: `console.log(response)` in a coupon flow.
 
-**Fix:** remove it, or strip `console.*` from production builds (Vite: `esbuild.drop`; Next.js: `compiler.removeConsole`).
+**Fix:** remove it, or strip `console.*` from production builds (`esbuild.drop` in Vite, `compiler.removeConsole` in Next.js).
 
 ### 4. Ids the backend must check
 
 The frontend takes the user from the session, but a cart, booking or order id still comes from the client. Only the backend can check that the id belongs to that user.
 
-**Fix (backend):** check ownership for every API that takes an id; answer 403 or 404 otherwise.
+**Fix (backend):** check ownership for every API that takes an id. Answer 403 or 404 otherwise.
 
 ### 5. Redirect URLs built from the Host header
 
@@ -64,11 +64,11 @@ When the site's own URL wasn't configured, a payment `redirect_url` fell back to
 
 The partner apps open ours with a signed token in the URL. URLs end up in logs and browser history, and a forged link could log a victim in as the attacker. The session also lasted 30 days regardless of the backend token's expiry.
 
-**Fix:** short-lived, single-use tokens (backend); `redirect_url` limited to same-site paths (`/...`, never `//...`); session `maxAge` tied to the backend token's `exp`.
+**Fix:** short-lived, single-use tokens (backend). `redirect_url` limited to same-site paths (`/...`, never `//...`). Session `maxAge` tied to the backend token's `exp`.
 
 ### 7. The usual hardening
 
-No security headers yet (CSP with `frame-ancestors`, `nosniff`, `Referrer-Policy`, HSTS); a cookie `secure` flag that depended on the `Origin` header; uploads checked by extension only; an error page that showed any text from the URL; a dependency with known advisories.
+No security headers yet (CSP with `frame-ancestors`, `nosniff`, `Referrer-Policy`, HSTS). A cookie `secure` flag that depended on the `Origin` header. Uploads checked by extension only. An error page that showed any text from the URL. A dependency with known advisories.
 
 ### What was already right
 
@@ -113,7 +113,7 @@ export function scalar(value, { max = 64 } = {}) {
 ## Trade-offs and alternatives
 
 - **Database sessions instead of JWT** make server-side revocation easy, at the cost of a store lookup per request.
-- **Rate limiting at the gateway vs in the app**: the gateway is cheaper and protects everything; app-level limits can be smarter per user.
+- **Rate limiting at the gateway vs in the app**: the gateway is cheaper and protects everything. App-level limits can be smarter per user.
 - **A strict CSP** is the strongest XSS defence, but third-party SDKs (chat, video, analytics) make it hard to write. Start with `frame-ancestors` and `object-src 'none'`.
 
 ## Common mistakes

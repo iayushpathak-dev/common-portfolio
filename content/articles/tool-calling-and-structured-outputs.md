@@ -1,6 +1,6 @@
 ## Introduction
 
-Plain text answers are fine for chat, but applications usually need data they can act on: a JSON object to render, a function to call, a form to fill. **Tool calling** lets a model ask your code to run a function; **structured outputs** make the model return data that matches a schema. These are my learning notes on using both safely with TypeScript and the Vercel AI SDK v7.
+Plain text answers are fine for chat, but applications usually need data they can act on: a JSON object to render, a function to call, a form to fill. **Tool calling** lets a model ask your code to run a function. **Structured outputs** make the model return data that matches a schema. These are my learning notes on using both safely with TypeScript and the Vercel AI SDK v7.
 
 ## Problem statement
 
@@ -15,7 +15,7 @@ Parsing free-form model text with regular expressions is fragile. Letting a mode
 
 ## Core concepts
 
-- **Tool**: a description, an input schema and an `execute` function. The model sees the description and schema; your server runs `execute`.
+- **Tool**: a description, an input schema and an `execute` function. The model sees the description and schema. Your server runs `execute`.
 - **Tool call**: the model outputs "call `getWeather` with `{ city: 'Delhi' }`" instead of text.
 - **Multi-step loop**: the SDK runs the tool, sends the result back, and lets the model continue, up to a step limit.
 - **Structured output**: the model is constrained or instructed to return JSON matching a schema, which the SDK validates.
@@ -85,15 +85,15 @@ const { output } = await generateText({
 - **Least privilege**: give the model only the tools a route needs. Read-only tools by default.
 - **Validate and authorise inside `execute`**: the schema checks shape, not permission. The user's session decides what data a tool may access.
 - **Human confirmation** for anything with side effects (sending email, payments, deletions).
-- **Bound the loop** with a step limit and timeouts; tools can fail or hang.
-- **Treat tool results as untrusted** if they include external content; they go back into the model's context.
-- **Handle validation failures**: models occasionally produce invalid output; catch the error and retry or degrade.
+- **Bound the loop** with a step limit and timeouts. Tools can fail or hang.
+- **Treat tool results as untrusted** if they include external content. They go back into the model's context.
+- **Handle validation failures**: models occasionally produce invalid output. Catch the error and retry or degrade.
 
 ## Trade-offs and alternatives
 
-- **Tools vs code-driven orchestration.** Letting the model choose tools is flexible; deciding in code which function to call is predictable and easier to test. Use tools when the choice genuinely depends on language understanding.
-- **Structured output vs tool calls for data extraction.** Both produce JSON; structured output is simpler when you just need one object back.
-- **Strict schemas vs loose ones.** Strict schemas (enums, max lengths) catch errors early but fail more often; loose schemas pass more but push validation downstream.
+- **Tools vs code-driven orchestration.** Letting the model choose tools is flexible. Deciding in code which function to call is predictable and easier to test. Use tools when the choice genuinely depends on language understanding.
+- **Structured output vs tool calls for data extraction.** Both produce JSON. Structured output is simpler when you just need one object back.
+- **Strict schemas vs loose ones.** Strict schemas (enums, max lengths) catch errors early but fail more often. Loose schemas pass more but push validation downstream.
 
 ## Common mistakes
 
@@ -105,7 +105,7 @@ const { output } = await generateText({
 
 ## Key takeaways
 
-- Tools let models request actions; your code decides whether and how they run.
+- Tools let models request actions. Your code decides whether and how they run.
 - Schemas give you validation and types in one place.
 - Bound loops, minimise permissions and require approval for side effects.
 - Never execute arbitrary model output.
