@@ -36,7 +36,8 @@ describe("buildKnowledgeDocuments", () => {
     const all = docs.map((d) => d.text).join("\n")
     for (const p of PROJECTS) for (const todo of p.todos) expect(all).not.toContain(todo)
     expect(all).not.toMatch(/\+91|7906190479/)
-    expect(all).not.toMatch(/GOOGLE_GENERATIVE_AI_API_KEY|UPSTASH_|RAG_ADMIN_SECRET/)
+    // Articles may name env variables in code samples, but no real key value may appear.
+    expect(all).not.toMatch(/AIza[0-9A-Za-z_-]{20,}|sk-ant-[0-9A-Za-z_-]{10,}|(UPSTASH_[A-Z_]+|RAG_ADMIN_SECRET)\s*=\s*["']?[A-Za-z0-9]{16,}/)
   })
 
   it("leaves out interview-preparation material (kept privately in docs/)", () => {
@@ -68,7 +69,7 @@ describe("documentProblem", () => {
 })
 
 describe("FAQ knowledge", () => {
-  const faqDocs = docs.filter((d) => d.contentType === "faq")
+  const faqDocs = docs.filter((d) => d.contentType === "faq" && d.id.startsWith("faq-"))
   const publicPaths = new Set([
     "/about",
     "/experience",

@@ -68,7 +68,7 @@ export const PORTFOLIO = {
       "Senior Frontend Engineer with 6+ years of experience building production React.js and Next.js applications. Experienced in frontend architecture, BFF/API integration, and SSR, SSG, ISR, and CSR. Focused on performance, SEO, and shipping features to production.",
     // Kept separate from the resume summary: this is current learning, not professional experience.
     aiFocus:
-      "I'm expanding into AI application engineering by building real features: this site's assistant uses retrieval-augmented generation (RAG) over my published content, with source citations and controlled web search.",
+      "I'm expanding into AI application engineering by building real features: this site's assistant uses retrieval-augmented generation (RAG) over my published content, with source citations.",
     quote: "I believe in writing clean code, building scalable products and always learning new things.",
   },
 

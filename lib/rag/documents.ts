@@ -1,5 +1,6 @@
 import { articleHref, projectHref, publishedArticles, publishedProjects, type Article, type Project } from "@/content"
 import { FAQ, FAQ_UPDATED_AT, type FaqEntry } from "@/content/faq"
+import { TECH_NOTES, TECH_NOTES_UPDATED_AT } from "@/content/tech-notes"
 import { PORTFOLIO } from "@/lib/portfolio"
 import { absoluteUrl } from "@/lib/site"
 import type { KnowledgeDocument } from "@/lib/rag/types"
@@ -210,6 +211,24 @@ export function faqDocument(entry: FaqEntry): KnowledgeDocument {
   }
 }
 
+/** A general technical note (Next.js, React, JS, TS). Labelled so the model never treats it as project history. */
+export function techNoteDocument(entry: FaqEntry): KnowledgeDocument {
+  return {
+    ...faqDocument(entry),
+    id: `tech-${entry.id}`,
+    categories: ["Tech notes"],
+    updatedAt: TECH_NOTES_UPDATED_AT,
+    text: [
+      "Type: general technical note written by Ayush (general knowledge, not a description of a specific project unless it names one).",
+      `Question: ${entry.question}`,
+      entry.variants.length > 0 ? `Also asked as: ${entry.variants.join(" | ")}` : "",
+      `Answer: ${entry.answer}`,
+    ]
+      .filter(Boolean)
+      .join("\n"),
+  }
+}
+
 /** Every document the assistant may retrieve. Published content only. */
 export function buildKnowledgeDocuments(): KnowledgeDocument[] {
   return [
@@ -217,6 +236,7 @@ export function buildKnowledgeDocuments(): KnowledgeDocument[] {
     ...publishedProjects().map(projectDocument),
     ...publishedArticles().map(articleDocument),
     ...FAQ.map(faqDocument),
+    ...TECH_NOTES.map(techNoteDocument),
     articleIndexDocument(),
     projectIndexDocument(),
   ].filter((d): d is KnowledgeDocument => d !== null && d.publicationStatus === "published")

@@ -63,6 +63,8 @@ const TECHNICAL = new RegExp(
       "tool calling", "function calling", "structured outputs?", "evals?", "evaluation", "observability", "gemini",
       "gemma", "claude", "claude code", "openai", "gpt", "ai sdk", "langchain", "mcp", "chatbots?", "models?",
       "tensorflow", "computer vision", "upstash", "redis", "postgres", "databases?", "sql", "nosql",
+      "closures?", "event loop", "promises?", "async", "await", "debounce", "throttle", "generics?", "hoisting",
+      "utility types?", "type guards?", "interfaces?", "use cache", "proxy\\.ts", "react compiler", "use client", "use server",
     ].join("|") +
     String.raw`)\b`,
   "i",

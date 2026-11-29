@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { GoogleAnalytics, GoogleTagManager } from "@next/third-parties/google";
 
+import { LinkTracker } from "@/components/analytics/link-tracker";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { PORTFOLIO } from "@/lib/portfolio";
 import { SITE_URL } from "@/lib/site";
@@ -60,6 +61,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           </noscript>
         )}
         <TooltipProvider>{children}</TooltipProvider>
+        {(GA_ID || GTM_ID) && <LinkTracker />}
       </body>
       {GA_ID && <GoogleAnalytics gaId={GA_ID} />}
     </html>
