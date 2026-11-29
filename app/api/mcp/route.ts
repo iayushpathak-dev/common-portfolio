@@ -11,7 +11,7 @@ import { clientKey, getMcpRateLimiter } from "@/lib/rate-limit"
  * Public, read-only MCP server for this portfolio.
  *
  * Any MCP client (Claude, ChatGPT, Cursor, Claude Code…) can connect to
- * https://ayushpathak.co.in/api/mcp and call these tools. The client sends JSON-RPC:
+ * https://www.ayushpathak.co.in/api/mcp and call these tools. The client sends JSON-RPC:
  *   initialize  → handshake (handled by mcp-handler)
  *   tools/list  → the tools registered below, with their input schemas
  *   tools/call  → runs one tool and returns its result as text

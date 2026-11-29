@@ -2,13 +2,13 @@
 
 import { useState } from "react"
 import Link from "next/link"
-import { ArrowRight, ArrowRightLeft, Sparkles } from "lucide-react"
+import { ArrowRight, Sparkles } from "lucide-react"
 
 import { FilterPills } from "@/components/blog/blog-list"
 import { GithubIcon } from "@/components/brand-icons"
 import { DraftBadge, EvidenceBadge } from "@/components/content/content-badges"
-import { ContentIcon } from "@/components/content/content-icon"
 import { card, Chip, PageIntro } from "@/components/page-ui"
+import { ProjectBanner } from "@/components/projects/project-banner"
 import type { ProjectSummary } from "@/content"
 import { trackEvent } from "@/lib/analytics"
 import { askAssistantHref } from "@/lib/nav"
@@ -49,11 +49,11 @@ export function ProjectCard({ project }: { project: ProjectSummary }) {
   const buttonBase = "inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-sm font-medium transition-colors"
 
   return (
-    <article className={cn(card, "flex flex-col gap-3", project.featured && "border-primary/50")}>
+    <article className={cn(card, "group flex flex-col gap-3", project.featured && "border-primary/50")}>
       <div className="relative">
-        <ProjectVisual project={project} />
+        <ProjectBanner project={project} />
         {project.featured && (
-          <span className="absolute top-2 right-2 inline-flex items-center gap-1 rounded-md bg-primary px-2 py-0.5 text-xs font-medium text-primary-foreground">
+          <span className="absolute top-2 right-2 z-10 inline-flex items-center gap-1 rounded-md bg-primary px-2 py-0.5 text-xs font-medium text-primary-foreground">
             <Sparkles className="size-3" /> {copy.featuredLabel}
           </span>
         )}
@@ -92,67 +92,6 @@ export function ProjectCard({ project }: { project: ProjectSummary }) {
         )}
       </div>
     </article>
-  )
-}
-
-const visualFrame = "grid h-40 place-items-center overflow-hidden rounded-xl border bg-linear-to-br from-hero-from to-hero-to"
-
-function ProjectVisual({ project }: { project: ProjectSummary }) {
-  const visual = project.visual
-
-  if (visual.kind === "diagram") {
-    const box = "rounded-md border border-primary/50 bg-background/60 px-2 py-1 text-center text-[11px] leading-tight"
-    return (
-      <div className={visualFrame} aria-hidden="true">
-        <div className="flex items-center gap-2 px-3">
-          <div className="flex flex-col gap-2">
-            {visual.clients.map((c) => (
-              <span key={c} className={box}>
-                {c}
-              </span>
-            ))}
-          </div>
-          <ArrowRightLeft className="size-4 text-muted-foreground" />
-          <span className={cn(box, "px-3 py-3 font-semibold")}>{visual.hub}</span>
-          <ArrowRightLeft className="size-4 text-muted-foreground" />
-          <span className={cn(box, "border-red-400/60")}>{visual.backend}</span>
-        </div>
-      </div>
-    )
-  }
-
-  if (visual.kind === "score") {
-    const circumference = 2 * Math.PI * 34
-    return (
-      <div className={visualFrame} aria-hidden="true">
-        <div className="relative grid size-24 place-items-center">
-          <svg viewBox="0 0 80 80" className="absolute inset-0 -rotate-90">
-            <circle cx="40" cy="40" r="34" fill="none" strokeWidth="7" className="stroke-muted" />
-            <circle
-              cx="40"
-              cy="40"
-              r="34"
-              fill="none"
-              strokeWidth="7"
-              strokeLinecap="round"
-              className="stroke-success"
-              strokeDasharray={circumference}
-              strokeDashoffset={circumference * (1 - visual.score / 100)}
-            />
-          </svg>
-          <div className="text-center">
-            <p className="text-2xl font-bold">{visual.display}</p>
-            <p className="text-[10px] text-muted-foreground">{visual.label}</p>
-          </div>
-        </div>
-      </div>
-    )
-  }
-
-  return (
-    <div className={visualFrame} aria-hidden="true">
-      <ContentIcon name={visual.icon} className="size-16 text-blue-400 drop-shadow-[0_0_20px_rgb(96_165_250/0.5)]" />
-    </div>
   )
 }
 

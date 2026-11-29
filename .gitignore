@@ -43,3 +43,6 @@ next-env.d.ts
 
 .vercel
 .env*
+
+# local env notes (may hold passwords)
+env-local-template.txt

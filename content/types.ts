@@ -55,8 +55,8 @@ export type ProjectCategory = "Web App" | "Architecture" | "Performance" | "Inte
 
 export type ProjectVisual =
   | { kind: "icon"; icon: IconKey }
-  | { kind: "score"; score: number; display: string; label: string }
-  | { kind: "diagram"; clients: string[]; hub: string; backend: string }
+  | { kind: "browser"; url: string; metrics: { label: string; value: string }[] }
+  | { kind: "diagram"; clients: string[]; hub: string; backends: string[] }
 
 /**
  * A project case study. Section bodies are Markdown. A section set to null is not shown:

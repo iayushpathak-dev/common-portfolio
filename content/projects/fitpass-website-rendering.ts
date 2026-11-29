@@ -27,7 +27,16 @@ export const fitpassWebsiteRendering: Project = {
     "nginx",
   ],
   featured: true,
-  visual: { kind: "score", score: 100, display: "100", label: "Lighthouse SEO" },
+  visual: {
+    kind: "browser",
+    url: "fitpass.co.in",
+    metrics: [
+      { label: "LCP", value: "1.6s" },
+      { label: "INP", value: "110ms" },
+      { label: "CLS", value: "0" },
+      { label: "SEO", value: "100" },
+    ],
+  },
   links: { live: "https://fitpass.co.in" },
   updatedAt: "2026-11-23",
   sections: {
