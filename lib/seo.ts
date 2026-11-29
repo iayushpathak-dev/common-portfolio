@@ -35,7 +35,7 @@ export function pageMetadata({
       type,
       ...(type === "article" ? { publishedTime, modifiedTime, authors: [PORTFOLIO.profile.name] } : {}),
     },
-    twitter: { card: "summary", title, description },
+    twitter: { card: "summary_large_image", title, description },
     ...(noIndex ? { robots: { index: false, follow: false } } : {}),
   }
 }
