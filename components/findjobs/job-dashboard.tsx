@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useState } from "react"
 import { ApplicationsPanel } from "@/components/findjobs/applications-panel"
 import { CompaniesPanel } from "@/components/findjobs/companies-panel"
 import { PrepPanel } from "@/components/findjobs/prep-panel"
+import { ResumePanel } from "@/components/findjobs/resume-panel"
 import { SearchPanel } from "@/components/findjobs/search-panel"
 import { today, type Save } from "@/components/findjobs/shared"
 import { ApiError, useJobApi } from "@/components/findjobs/use-admin-api"
@@ -26,6 +27,7 @@ const TABS = [
   { id: "applications", label: "Applications" },
   { id: "search", label: "Find jobs" },
   { id: "companies", label: "Companies" },
+  { id: "resume", label: "Resume" },
   { id: "prep", label: "Interview prep" },
 ] as const
 type Tab = (typeof TABS)[number]["id"]
@@ -102,7 +104,7 @@ export function JobDashboard() {
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-xl font-semibold">Find jobs</h1>
-          <p className="text-sm text-muted-foreground">Applications, target companies, job search and interview prep.</p>
+          <p className="text-sm text-muted-foreground">Applications, target companies, job search, tailored resumes and interview prep.</p>
         </div>
         <div className="flex gap-2">
           <Button variant="outline" size="sm" onClick={() => load()} disabled={busy}>
@@ -146,6 +148,7 @@ export function JobDashboard() {
         />
       )}
       {tab === "companies" && <CompaniesPanel companies={data.companies} save={save} busy={busy} />}
+      {tab === "resume" && <ResumePanel call={call} applications={data.applications} />}
       {tab === "prep" && <PrepPanel topics={data.topics} progress={data.prep} save={save} busy={busy} />}
     </main>
   )

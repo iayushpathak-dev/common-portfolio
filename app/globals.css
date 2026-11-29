@@ -209,3 +209,21 @@
     display: none;
   }
 }
+
+/* /findjobs tailored resume: print only the resume, not the dashboard around it. */
+@media print {
+  body:has(.resume-print) * {
+    visibility: hidden;
+  }
+  body:has(.resume-print) .resume-print,
+  body:has(.resume-print) .resume-print * {
+    visibility: visible;
+  }
+  body:has(.resume-print) .resume-print {
+    position: absolute;
+    inset: 0 auto auto 0;
+    width: 100%;
+    border: none;
+    padding: 0;
+  }
+}
