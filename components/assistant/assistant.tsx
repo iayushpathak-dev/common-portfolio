@@ -15,7 +15,7 @@ import { NavRail } from "@/components/nav-rail"
 import { Button } from "@/components/ui/button"
 import { trackEvent } from "@/lib/analytics"
 import { getChat, saveChat, useChatHistory, type StoredChat } from "@/lib/chat-history"
-import { CHAT_MODES, sourceKind, type AssistantMessage, type ChatMode } from "@/lib/chat-modes"
+import { CHAT_MODES, type AssistantMessage, type ChatMode } from "@/lib/chat-modes"
 import { PORTFOLIO } from "@/lib/portfolio"
 
 export function Assistant({ modelId, online }: { modelId: string; online: boolean }) {
@@ -41,8 +41,6 @@ export function Assistant({ modelId, online }: { modelId: string; online: boolea
   })
 
   const busy = status === "submitted" || status === "streaming"
-  const lastAssistant = messages.findLast((m) => m.role === "assistant")
-  const usedWeb = sourceKind(lastAssistant?.metadata?.route) === "web"
 
   useEffect(() => {
     scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: "smooth" })
@@ -130,7 +128,7 @@ export function Assistant({ modelId, online }: { modelId: string; online: boolea
         </div>
       </main>
 
-      <InsightsPanel mode={mode} usedWeb={usedWeb} modelId={modelId} online={online} onPick={send} />
+      <InsightsPanel modelId={modelId} online={online} onPick={send} />
 
       {/* useSearchParams needs a Suspense boundary so the rest of the page stays prerendered. */}
       <Suspense fallback={null}>

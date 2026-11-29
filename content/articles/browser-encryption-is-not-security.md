@@ -34,7 +34,7 @@ Ask what browser-side encryption protects against:
 | Threat | Does browser encryption help? |
 |---|---|
 | Someone on the network reading traffic | No: HTTPS already prevents this |
-| The user reading their own requests | No: the key is in the bundle; open DevTools, set a breakpoint after decrypt |
+| The user reading their own requests | No: the key is in the bundle. Open DevTools, set a breakpoint after decrypt |
 | The user changing a request (another `user_id`, a lower price) | No: they can call the same encrypt function with any payload |
 | A script on the page reading data | No: it runs in the same context as the decrypt function |
 
@@ -50,7 +50,7 @@ When we rebuilt the vendor app on Next.js 16, we wrote down a simpler definition
 
 - **No secrets in the browser.** Backend URLs, auth tokens, app keys and encryption keys live only in `server-only` files and non-public env vars.
 - **No request can act as another user.** The server takes the user's identity from the session cookie, never from request params.
-- **The browser may see its own data.** Anything shown on screen has to reach the browser anyway; hiding it in the network tab adds nothing.
+- **The browser may see its own data.** Anything shown on screen has to reach the browser anyway. Hiding it in the network tab adds nothing.
 
 ### Where encryption still belongs
 
@@ -105,7 +105,7 @@ export function userHeaders({ user }) {
 
 - **Rotate any key that was ever public.** If a key shipped in a bundle, assume it's known. Moving it to the server doesn't make the old one secret again.
 - **Search old bundles for hardcoded tokens.** Default headers with static auth tokens or app keys in client code are the same problem as a public encryption key.
-- **Check Origin and use secure cookies.** Next.js checks `Origin` against `Host` for Server Actions; keep session cookies `httpOnly`, `secure` and `SameSite=Lax`.
+- **Check Origin and use secure cookies.** Next.js checks `Origin` against `Host` for Server Actions. Keep session cookies `httpOnly`, `secure` and `SameSite=Lax`.
 - **The backend must still check ownership.** Encryption doesn't tell the backend whether the cart, order or booking id belongs to the user.
 
 ## Trade-offs and alternatives
@@ -124,5 +124,5 @@ export function userHeaders({ user }) {
 ## Key takeaways
 
 - A key the browser can use is a key the user has.
-- HTTPS protects the network; server-side checks protect the data.
+- HTTPS protects the network. Server-side checks protect the data.
 - If the backend needs an encrypted payload, build and encrypt it on the server.

@@ -11,7 +11,7 @@ export const feedbackSolution: Project = {
   publicationStatus: "published",
   evidence: "Professional Experience",
   organization: "FITPASS",
-  period: "Nov 2022 – Present",
+  period: "Nov 2022 to Present",
   categories: ["Web App", "Architecture"],
   tags: ["Configuration-driven UI", "Dynamic forms", "Multi-step", "Marketing campaigns", "React.js"],
   stack: ["React.js", "JavaScript", "JSON config → schema", "localStorage", "REST APIs"],
@@ -29,7 +29,7 @@ export const feedbackSolution: Project = {
 - Config → our schema: the backend config is converted into the app's own form schema, and the whole form runs from that schema. If the backend format changes, only the converter changes.
 - Field types: text inputs, radio buttons, single select, multi-select and an **emoji slider** for how the user feels.
 - Conditional follow-ups: when a user picks certain options, the schema can show an extra input box for that choice.
-- Multi-step flow: questions are split into steps with Next and Previous; the questions shown change with each step.
+- Multi-step flow: questions are split into steps with Next and Previous. The questions shown change with each step.
 - Dynamic start and end screens: the intro and thank-you screens come from the backend as HTML, so each campaign has its own look and message.
 - Auto login from the link: the campaign link carries an encoded user ID in the query string. The app logs the user in from it, so they only tap "Start".
 - Answers that survive a reload: each answer is saved to localStorage as the user goes, so closing the tab or refreshing keeps their progress.`,
@@ -50,7 +50,7 @@ API: campaign config ──► converter ──► form schema
                   ▼
           submit ──► end screen (HTML from backend)
 \`\`\``,
-    decisions: `- **Campaigns as data, not code.** Marketing changes questions in their dashboard; no developer or release needed.
+    decisions: `- **Campaigns as data, not code.** Marketing changes questions in their dashboard. No developer or release needed.
 - Our own schema between the API and the UI. The renderer only knows our schema, so backend config changes stay in one converter.
 - Login from the link. An encoded user ID removes the login step that stopped people from answering.
 - Save as you go. localStorage keeps the state, so long forms don't lose answers.`,

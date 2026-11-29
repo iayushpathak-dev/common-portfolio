@@ -40,7 +40,7 @@ Browser → POST /api/service { service, params }
 - The service map is `server-only`, so backend URLs never reach the bundle.
 - `headers` can be a function of the session user, so per-user headers are built on the server.
 - Only services with a `client: [param names]` list can be called from the browser, and only with those params. Everything else returns 404.
-- The backend's status and body pass through unchanged; a network error becomes a `502`.
+- The backend's status and body pass through unchanged. A network error becomes a `502`.
 
 ### 2. Login moved to the server
 
@@ -100,7 +100,7 @@ export async function POST(request) {
 - **Mock the backend for verification.** Pointing the service base URL at a small local mock and using `curl` with a cookie jar let us test login, the proxy and Server Actions without real accounts.
 - **Old WebViews.** The app runs inside partner apps on older Android WebViews and iOS 14. Set `browserslist` early, because it affects the JS transpiling and the CSS output.
 - **Health checks that don't call the backend.** `/api/health` returns `200` without touching the backend, so a backend outage doesn't make Kubernetes restart the frontend pods.
-- **Deploy config is separate.** Removing `output: "standalone"` changes the start command; the Dockerfile and process manager must match.
+- **Deploy config is separate.** Removing `output: "standalone"` changes the start command. The Dockerfile and process manager must match.
 
 ## Trade-offs and alternatives
 
@@ -117,6 +117,6 @@ export async function POST(request) {
 
 ## Key takeaways
 
-- A port is a chance to move secrets and identity to the server; take it.
+- A port is a chance to move secrets and identity to the server. Take it.
 - One allowlisted proxy beats dozens of thin API routes.
-- Scan the old code first; the migration order falls out of the scan.
+- Scan the old code first. The migration order falls out of the scan.

@@ -11,7 +11,7 @@ export const abdmAbhaIntegration: Project = {
   publicationStatus: "published",
   evidence: "Professional Experience",
   organization: "FITPASS",
-  period: "Nov 2022 – Present",
+  period: "Nov 2022 to Present",
   categories: ["Web App", "Integrations"],
   tags: ["ABDM", "ABHA", "Government integration", "Aadhaar OTP", "WebView", "React.js"],
   stack: ["React 19", "Vite", "React Router 7", "Tailwind CSS", "MUI date picker", "crypto-js"],

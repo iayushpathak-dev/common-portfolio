@@ -51,7 +51,7 @@ Including the **embedding model name and dimensions** in the hash matters: if yo
 | Trigger | When it fits |
 |---|---|
 | Post-deploy job | Content lives in the repository (as on this site): content changes only when the site deploys. |
-| CMS webhook | Content lives in a CMS; index on publish/unpublish events. |
+| CMS webhook | Content lives in a CMS. Index on publish/unpublish events. |
 | Scheduled job | As a safety net that catches missed events. |
 | Manual command | Development, recovery and full reindexes. |
 
@@ -89,17 +89,17 @@ function authorised(req: Request) {
 ## Production considerations
 
 - **Fail closed**: if the secret isn't configured, the endpoint should refuse every request.
-- **Partial failures**: embed in batches; if one batch fails, record the error and keep going so one bad document doesn't block the rest. Unchanged hashes make the next run retry only what failed.
+- **Partial failures**: embed in batches. If one batch fails, record the error and keep going so one bad document doesn't block the rest. Unchanged hashes make the next run retry only what failed.
 - **Quotas**: hashing avoids re-embedding, which keeps you inside free-tier embedding and vector-update limits.
 - **Ordering**: upsert before deleting, so the index is never empty mid-run.
 - **Status**: store the last run's counts, errors and time so you can see whether indexing worked.
-- **Don't assume**: publishing content doesn't update the index unless the trigger actually ran; check the status record.
+- **Don't assume**: publishing content doesn't update the index unless the trigger actually ran. Check the status record.
 
 ## Trade-offs and alternatives
 
-- **Full rebuild vs incremental sync.** Rebuilding is simplest and always correct, but re-embeds everything each time; incremental sync is cheaper but needs hashes and deletes.
-- **Push (webhooks) vs pull (scheduled).** Webhooks are immediate but can be missed; schedules are reliable but delayed. Many systems use both.
-- **Index in the build vs after deploy.** Indexing during the build ties it to a successful build but runs before the new site is live; indexing after deploy means the index never points at pages that aren't published yet.
+- **Full rebuild vs incremental sync.** Rebuilding is simplest and always correct, but re-embeds everything each time. Incremental sync is cheaper but needs hashes and deletes.
+- **Push (webhooks) vs pull (scheduled).** Webhooks are immediate but can be missed. Schedules are reliable but delayed. Many systems use both.
+- **Index in the build vs after deploy.** Indexing during the build ties it to a successful build but runs before the new site is live. Indexing after deploy means the index never points at pages that aren't published yet.
 
 ## Common mistakes
 

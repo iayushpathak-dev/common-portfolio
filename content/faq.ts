@@ -46,7 +46,7 @@ export const FAQ: FaqEntry[] = [
     question: "Where did you work before FITPASS?",
     variants: ["Previous companies?", "What was your previous job?", "Career history"],
     answer:
-      "Elite Mindz (Software Developer, Feb 2022 – Nov 2022), Enbake Consulting (Software Engineer, Mar 2021 – Dec 2021) and Magic Software (Digital Media Trainee, Jan 2020 – Feb 2021), where I built interactive EdTech modules with React.js and HTML5.",
+      "Elite Mindz (Software Developer, Feb 2022 to Nov 2022), Enbake Consulting (Software Engineer, Mar 2021 to Dec 2021) and Magic Software (Digital Media Trainee, Jan 2020 to Feb 2021), where I built interactive EdTech modules with React.js and HTML5.",
     href: "/experience",
     tags: ["Experience"],
   },
@@ -82,7 +82,7 @@ export const FAQ: FaqEntry[] = [
     question: "How can I contact you?",
     variants: ["Email?", "LinkedIn?", "How can I hire you?", "How do I reach you?"],
     answer:
-      "You can email me or reach me on LinkedIn or GitHub; the links are in the site header and on the About page. My resume is also available to download from the Resume page.",
+      "You can email me or reach me on LinkedIn or GitHub. The links are in the site header and on the About page. My resume is also available to download from the Resume page.",
     href: "/about",
     tags: ["Contact"],
   },
@@ -109,7 +109,7 @@ export const FAQ: FaqEntry[] = [
     question: "How fast is fitpass.co.in?",
     variants: ["Lighthouse score?", "Core Web Vitals?", "How is the website performance?"],
     answer:
-      "On PageSpeed Insights (23 Nov 2026) the homepage passed Core Web Vitals for real users on both mobile and desktop: LCP 1.6 s, INP 110 ms and CLS 0 on mobile; LCP 1.3 s, INP 69 ms and CLS 0 on desktop. Lighthouse scored SEO 100, Best Practices 100 and Accessibility 96.",
+      "On PageSpeed Insights (23 Nov 2026) the homepage passed Core Web Vitals for real users on both mobile and desktop: LCP 1.6 s, INP 110 ms and CLS 0 on mobile. LCP 1.3 s, INP 69 ms and CLS 0 on desktop. Lighthouse scored SEO 100, Best Practices 100 and Accessibility 96.",
     href: "/projects/fitpass-website-rendering",
     tags: ["Performance"],
   },
@@ -127,7 +127,7 @@ export const FAQ: FaqEntry[] = [
     question: "What is the BFF layer you built?",
     variants: ["Backend for frontend?", "Why did you build a BFF?", "How does your API layer work?"],
     answer:
-      "A Backend-for-Frontend in Next.js Route Handlers. The browser calls one /api/service route with a service name; a map of 200+ entries resolves it to the backend URL and the right headers. It filters legacy responses down to what the UI uses, adds per-corporate UI config, wraps third-party APIs (geocoding, reCAPTCHA, face scan, uploads) in our own response format, and turns website events into gRPC calls.",
+      "A Backend-for-Frontend in Next.js Route Handlers. The browser calls one /api/service route with a service name. A map of 200+ entries resolves it to the backend URL and the right headers. It filters legacy responses down to what the UI uses, adds per-corporate UI config, wraps third-party APIs (geocoding, reCAPTCHA, face scan, uploads) in our own response format, and turns website events into gRPC calls.",
     href: "/projects/backend-for-frontend",
     tags: ["BFF", "Architecture", "gRPC"],
   },
@@ -154,7 +154,7 @@ export const FAQ: FaqEntry[] = [
     question: "How do you use Server Components and Server Actions?",
     variants: ["When do you use Server Actions?", "App Router data fetching approach"],
     answer:
-      "In Partner Studio I use three rules: data needed when a page opens comes from Server Components calling the backend directly; every write is a Server Action that checks the session, validates inputs and returns { ok, message }; and only reads after the page opens (load more, search, filters) go through TanStack Query and the BFF.",
+      "In Partner Studio I use three rules: data needed when a page opens comes from Server Components calling the backend directly. Every write is a Server Action that checks the session, validates inputs and returns { ok, message }. And only reads after the page opens (load more, search, filters) go through TanStack Query and the BFF.",
     href: "/projects/fitpass-corporate-pwa",
     tags: ["Next.js", "Server Actions"],
   },
@@ -226,7 +226,7 @@ export const FAQ: FaqEntry[] = [
     question: "What is the ABHA integration?",
     variants: ["ABDM integration?", "Government health ID?", "What is ABHA?"],
     answer:
-      "ABHA is India's 14-digit government health ID under the Ayushman Bharat Digital Mission. I built the web flow inside the FITPASS app where users create it: Aadhaar OTP, mobile verification, choosing an ABHA address and viewing the ABHA card. Every call goes through our proxy as an encrypted payload; the browser never calls ABDM directly.",
+      "ABHA is India's 14-digit government health ID under the Ayushman Bharat Digital Mission. I built the web flow inside the FITPASS app where users create it: Aadhaar OTP, mobile verification, choosing an ABHA address and viewing the ABHA card. Every call goes through our proxy as an encrypted payload. The browser never calls ABDM directly.",
     href: "/projects/abdm-abha-integration",
     tags: ["Government integration"],
   },
@@ -316,7 +316,7 @@ export const FAQ: FaqEntry[] = [
     question: "Do you use TypeScript?",
     variants: ["TypeScript experience?", "JS or TS?"],
     answer:
-      "Yes. TypeScript is part of my core stack, and this portfolio is written in TypeScript. Some work projects are in JavaScript by team choice; Partner Studio's new version is JavaScript-only for now, with TypeScript planned to come back file by file.",
+      "Yes. TypeScript is part of my core stack, and this portfolio is written in TypeScript. Some work projects are in JavaScript by team choice. Partner Studio's new version is JavaScript-only for now, with TypeScript planned to come back file by file.",
     href: "/resume",
     tags: ["TypeScript"],
   },

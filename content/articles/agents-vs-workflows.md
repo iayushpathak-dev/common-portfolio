@@ -1,6 +1,6 @@
 ## Introduction
 
-"Agent" is one of the most overloaded words in AI engineering. These notes use a practical distinction: a **workflow** is a system where *your code* decides the sequence of steps and the model fills in parts; an **agent** is a system where *the model* decides which steps to take next, usually by calling tools in a loop. Knowing which one you need saves a lot of complexity.
+"Agent" is one of the most overloaded words in AI engineering. These notes use a practical distinction: a **workflow** is a system where *your code* decides the sequence of steps and the model fills in parts. An **agent** is a system where *the model* decides which steps to take next, usually by calling tools in a loop. Knowing which one you need saves a lot of complexity.
 
 ## Problem statement
 
@@ -20,8 +20,8 @@ Common **workflow** patterns:
 - **Prompt chaining**: step 1's output feeds step 2 (outline → draft → edit).
 - **Routing**: classify the input, then send it to a specialised path (like this site's assistant).
 - **Parallelisation**: run independent model calls at once and combine the results.
-- **Orchestrator–workers**: one call splits the task, others do the parts.
-- **Evaluator–optimiser**: one call produces, another critiques, repeat a bounded number of times.
+- **Orchestrator to workers**: one call splits the task, others do the parts.
+- **Evaluator to optimiser**: one call produces, another critiques, repeat a bounded number of times.
 
 An **agent** loop:
 
@@ -68,16 +68,16 @@ const result = await generateText({
 ## Production considerations
 
 - **Step limits and timeouts** on every agent loop.
-- **Least-privilege tools**; require human approval for anything with side effects.
+- **Least-privilege tools**. Require human approval for anything with side effects.
 - **Log every step** (tool, duration, tokens) to debug loops.
 - **Budget**: agents can use many times the tokens of a single call.
 - **Evaluation**: judge agents on task success across scenarios, not single outputs.
 
 ## Trade-offs and alternatives
 
-- **Flexibility vs control.** Agents adapt to unexpected situations; workflows are predictable and cheaper.
+- **Flexibility vs control.** Agents adapt to unexpected situations. Workflows are predictable and cheaper.
 - **Hybrid designs.** A workflow can contain a small, bounded agent step (for example, "research this one question with at most three searches").
-- **Frameworks vs plain code.** Agent frameworks speed up prototypes but can hide prompts and control flow; plain code with an SDK keeps the behaviour visible.
+- **Frameworks vs plain code.** Agent frameworks speed up prototypes but can hide prompts and control flow. Plain code with an SDK keeps the behaviour visible.
 
 ## Common mistakes
 
@@ -89,5 +89,5 @@ const result = await generateText({
 ## Key takeaways
 
 - Prefer the simplest design: single call → workflow → agent.
-- Workflows are code-controlled; agents are model-controlled.
+- Workflows are code-controlled. Agents are model-controlled.
 - Bound every agent loop and minimise its permissions.

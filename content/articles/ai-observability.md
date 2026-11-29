@@ -96,9 +96,9 @@ if (part.type === "finish") {
 
 ## Trade-offs and alternatives
 
-- **Console logs vs tracing platforms.** JSON logs are free and enough for a small app; OpenTelemetry-based tracing (and its emerging GenAI conventions) gives proper spans and dashboards at the cost of setup.
-- **Logging prompts vs privacy.** Full prompts make debugging easy but create a store of personal data; logging metadata plus opt-in debug traces is a safer default.
-- **Client vs server timing.** Server timing explains where time went; client timing (time to first token in the browser) is what users feel. Ideally measure both.
+- **Console logs vs tracing platforms.** JSON logs are free and enough for a small app. OpenTelemetry-based tracing (and its emerging GenAI conventions) gives proper spans and dashboards at the cost of setup.
+- **Logging prompts vs privacy.** Full prompts make debugging easy but create a store of personal data. Logging metadata plus opt-in debug traces is a safer default.
+- **Client vs server timing.** Server timing explains where time went. Client timing (time to first token in the browser) is what users feel. Ideally measure both.
 
 ## Common mistakes
 
@@ -111,6 +111,6 @@ if (part.type === "finish") {
 ## Key takeaways
 
 - Measure per phase, per request, with a request ID.
-- Tokens are cost; log them.
+- Tokens are cost. Log them.
 - Classify errors so you can tell quota from bugs.
 - Observe behaviour, not private content.

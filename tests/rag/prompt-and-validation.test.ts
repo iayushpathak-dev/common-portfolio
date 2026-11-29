@@ -42,9 +42,9 @@ describe("prompt", () => {
     expect(text).toContain("Answer only from the documents")
   })
 
-  it("tells the model when web search is unavailable", () => {
-    const text = buildInstructions({ route: "general", chunks: [], today: new Date(), searchUnavailable: true })
-    expect(text).toContain("Web search is unavailable")
+  it("never mentions web search to the model", () => {
+    const text = buildInstructions({ route: "general", chunks: [], today: new Date() })
+    expect(text).not.toMatch(/web search|google search/i)
     expect(text).toContain("(none)")
   })
 })

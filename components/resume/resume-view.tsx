@@ -298,7 +298,7 @@ function ProfileQuote() {
     <figure className={card}>
       <Quote className="size-7 text-success" />
       <blockquote className="mt-2 text-center text-sm leading-relaxed">&ldquo;{profile.quote}&rdquo;</blockquote>
-      <figcaption className="mt-3 text-right text-sm text-muted-foreground">— {profile.name}</figcaption>
+      <figcaption className="mt-3 text-right text-sm text-muted-foreground">{profile.name}</figcaption>
     </figure>
   )
 }

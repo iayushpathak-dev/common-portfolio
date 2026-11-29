@@ -1,6 +1,6 @@
 # Ayush Pathak — AI Portfolio
 
-A personal portfolio where visitors can browse my work **and chat with an AI assistant** that answers questions about my experience, projects and skills (in English or Hinglish), with optional Google Search for current tech questions.
+A personal portfolio where visitors can browse my work **and chat with an AI assistant** that answers questions about my experience, projects and skills (in English or Hinglish). It answers only from my published content; there is no web search.
 
 - **Live:** https://common-portfolio-nine.vercel.app
 - **Repo:** https://github.com/iayushpathak-dev/common-portfolio
@@ -210,27 +210,26 @@ vercel.json             Only the production branch deploys
 
 ## How the AI assistant works
 
-The assistant answers from **published portfolio content** using retrieval-augmented generation (RAG), cites its sources, and uses Google Search only for current technical questions. Full details, diagrams and trade-offs: [`docs/RAG_DEEP_DIVE.md`](docs/RAG_DEEP_DIVE.md) and [`docs/AI_REQUEST_LIFECYCLE.md`](docs/AI_REQUEST_LIFECYCLE.md).
+The assistant answers from **published portfolio content** using retrieval-augmented generation (RAG), and cites its sources. There is no web search: the assistant is about me. Full details, diagrams and trade-offs: [`docs/RAG_DEEP_DIVE.md`](docs/RAG_DEEP_DIVE.md) and [`docs/AI_REQUEST_LIFECYCLE.md`](docs/AI_REQUEST_LIFECYCLE.md).
 
 ### Architecture
 
 | Piece | Choice | Why |
 |---|---|---|
-| Chat model | Gemma/Gemini via `@ai-sdk/google` (`GEMINI_MODEL`) | Existing integration, free tier |
+| Chat model | Claude Haiku (`ANSWER_MODEL`) when `ANTHROPIC_API_KEY` is set, else Gemma/Gemini (`GEMINI_MODEL`); a fallback model (`FALLBACK_MODEL`) answers when the main one fails | Reliable answers; the fallback covers provider outages |
 | Embeddings | Upstash built-in `openai/text-embedding-3-small` (1536 dims) | The index embeds text itself: no embedding key, no extra bill. Set `RAG_EMBEDDING_PROVIDER=gemini` to use `gemini-embedding-001` (768 dims) instead |
 | Vector database | Upstash Vector (cosine) | REST API works from Vercel functions, metadata filters, free tier |
 | Rate limiting, index status | Upstash Redis + `@upstash/ratelimit` | Serverless instances don't share memory |
-| Web search | Google Search grounding (`lib/rag/models.ts`) | Already integrated; replaceable behind `ModelFactory` |
 
 ### Request lifecycle (`POST /api/chat`)
 
 1. **Rate limit** per hashed IP (`lib/rate-limit.ts`, 10/min by default) → 429 with `Retry-After`.
 2. **Validate** with Zod (`lib/rag/validation.ts`): modes, roles, ≤ 30 messages, question ≤ 2000 chars; only text parts are kept.
-3. **Route in code** (`lib/rag/router.ts`): `blocked` (injection patterns) and `greeting` get fixed replies; `personal` → RAG only, **never web search**; `current` → web search (unless My Knowledge mode); `technical` → RAG, else general knowledge; `unknown` → out of scope unless retrieval finds a strong match.
+3. **Route in code** (`lib/rag/router.ts`): `blocked` (injection patterns) and `greeting` get fixed replies; `personal` → RAG only; `current` and `technical` → RAG, else general knowledge (Auto mode); `unknown` → out of scope unless retrieval finds a strong match.
 4. **Retrieve** (`lib/rag/retrieve.ts`): embed the question (cached per instance), query top-K with `publicationStatus = 'published'`, keep chunks above `RAG_MIN_SCORE`, max 3 per document, within a character budget.
 5. **Abstain without the model** when a personal question has no relevant chunk, or the vector store is down.
 6. **Generate** (`lib/rag/pipeline.ts`): `streamText` with instructions that mark documents as untrusted data (`lib/rag/prompt.ts`), output and time limits. Search failures fall back to an answer without search, flagged in the UI.
-7. **Cite** the pages of exactly the chunks the model received (`source-url` parts); the UI labels each answer *From my portfolio*, *Web search*, *General knowledge* or *No matching information*.
+7. **Cite** the pages of exactly the chunks the model received (`source-url` parts); the UI labels each answer *From my portfolio*, *General knowledge* or *No matching information*.
 8. **Log** one JSON line per request (request ID, route, timings, chunk count, top score, tokens, error class) — never the question or answer. The response carries an `x-request-id` header.
 
 ### Knowledge base and indexing
@@ -243,6 +242,8 @@ The assistant answers from **published portfolio content** using retrieval-augme
 
 ### Setup
 
+> **Automatic sync:** the site keeps the index in step by itself. The first chat or MCP request an instance serves (then at most every 10 minutes) compares a fingerprint of the content with the one saved after the last sync, and if they differ it syncs in the background (`lib/rag/auto-sync.ts`, Redis lock so only one instance runs it). `npm run rag:reindex` still works for a manual run.
+
 1. Create an **Upstash Vector** index: type **Dense**, embedding model **openai/text-embedding-3-small**, metric **COSINE**. Copy its REST URL and token. (With `RAG_EMBEDDING_PROVIDER=gemini`, create a **Custom, 768 dimensions** index instead.)
 2. Create an **Upstash Redis** database (same account). Copy its REST URL and token.
 3. Generate an admin secret: `openssl rand -hex 32`.
@@ -253,7 +254,7 @@ The assistant answers from **published portfolio content** using retrieval-augme
 ### Free tiers and cost (verify current limits before relying on them)
 
 - **Upstash Vector free plan** (checked Oct 2026): 10,000 queries + updates per day, 1 GB data, up to 1536 dimensions. Each chat question that reaches retrieval = 1 query; a full first index ≈ one update per chunk; later reindexes only touch changed chunks.
-- **Gemini API**: free-tier rate limits apply per model to chat, embeddings and search grounding separately; check AI Studio for current numbers. Per question: 1 generation (+ search on the web route). Query embedding happens inside Upstash (1 vector query), unless `RAG_EMBEDDING_PROVIDER=gemini`.
+- **Gemini API**: free-tier rate limits apply per model to chat, embeddings and search grounding separately; check AI Studio for current numbers. Per question: 1 generation. Query embedding happens inside Upstash (1 vector query), unless `RAG_EMBEDDING_PROVIDER=gemini`.
 - **Estimate**: `daily cost ≈ questions × (input tokens × input price + output tokens × output price) + search calls × search price`, with token counts taken from the `chat_request` logs.
 - **Vercel Hobby**: the chat route declares `maxDuration = 60`.
 
@@ -282,9 +283,8 @@ The assistant answers from **published portfolio content** using retrieval-augme
 
 | Mode | Behaviour |
 |---|---|
-| `auto` (default) | Router decides; web search only for current technical questions |
-| `knowledge` | Never searches the web |
-| `web` | Technical questions use search; personal questions still use RAG only |
+| `auto` (default) | Router decides; technical questions without a matching article get a general-knowledge answer |
+| `knowledge` | Technical questions are answered from my articles only |
 
 ---
 
@@ -403,7 +403,7 @@ The portfolio is a public, read-only MCP server, so any MCP client (Claude, Chat
 
 `lib/rag/models.ts` picks the models per request:
 
-- **`ANTHROPIC_API_KEY` set:** Claude (`ANSWER_MODEL`, default `claude-haiku-5-5`) answers every route except `web_search`, which uses Gemini (`SEARCH_MODEL`, default `gemini-3.1-flash-lite`) with Google Search grounding.
+- **`ANTHROPIC_API_KEY` set:** Claude (`ANSWER_MODEL`, default `claude-haiku-5-5`) answers; if it fails before replying, `FALLBACK_MODEL` (default: the Gemma model) answers.
 - **Not set:** the original setup, `GEMINI_MODEL` for everything (default Gemma 4).
-- `GOOGLE_GENERATIVE_AI_API_KEY` is required in both cases (embeddings and web search).
+- `GOOGLE_GENERATIVE_AI_API_KEY` is required in both cases (the fallback model).
 - **Rollback:** remove `ANTHROPIC_API_KEY` in Vercel and redeploy.

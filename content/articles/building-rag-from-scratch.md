@@ -45,7 +45,7 @@ Put the chunks in the prompt inside clearly delimited blocks, tell the model the
 
 ### 6. Cite and validate
 
-Attach the URLs of the chunks you supplied as sources. If no chunk passed the threshold, don't call the model at all; return a clear "not available" answer.
+Attach the URLs of the chunks you supplied as sources. If no chunk passed the threshold, don't call the model at all. Return a clear "not available" answer.
 
 ```text
 question ─► embed ─► vector search (topK, filter) ─► threshold ─► context budget
@@ -87,13 +87,13 @@ ${context.map((c) => `<document title="${c.metadata.title}" url="${c.metadata.ur
 - **Idempotent indexing**: deterministic IDs plus content hashes so re-running only updates what changed.
 - **Deletions**: when a document is unpublished or removed, delete its chunks too.
 - **Thresholds and K**: make them configurable and tune them with an evaluation set.
-- **Context budget**: more context isn't always better; irrelevant chunks distract the model and cost tokens.
-- **Prompt injection**: retrieved text is untrusted input; delimit it and never let it change tools or permissions.
+- **Context budget**: more context isn't always better. Irrelevant chunks distract the model and cost tokens.
+- **Prompt injection**: retrieved text is untrusted input. Delimit it and never let it change tools or permissions.
 - **Observability**: log route, retrieval time, chunk count and token usage, not the raw question.
 
 ## Trade-offs and alternatives
 
-- **RAG vs fine-tuning.** RAG updates instantly and cites sources; fine-tuning changes style and behaviour but is poor at injecting fresh facts.
+- **RAG vs fine-tuning.** RAG updates instantly and cites sources. Fine-tuning changes style and behaviour but is poor at injecting fresh facts.
 - **RAG vs long context.** Stuffing everything into a long prompt works for tiny corpora but costs more per request and gives no relevance signal.
 - **Re-ranking.** A second model that re-scores retrieved chunks improves precision at extra latency and cost.
 
@@ -109,5 +109,5 @@ ${context.map((c) => `<document title="${c.metadata.title}" url="${c.metadata.ur
 
 - RAG = index offline, retrieve and ground online.
 - Chunk by structure, keep metadata, use stable IDs.
-- Threshold and budget the context; refuse when nothing relevant is found.
+- Threshold and budget the context. Refuse when nothing relevant is found.
 - Treat retrieved text as data, not instructions, and always cite.

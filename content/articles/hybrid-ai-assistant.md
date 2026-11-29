@@ -73,14 +73,14 @@ On the real site, an out-of-scope verdict is reconsidered if retrieval finds str
 - **Enforce in code**: tools like web search are only *given* to the model on routes that allow them. A prompt that says "don't search" is not a control.
 - **Abstain without the model**: when personal retrieval finds nothing, return a fixed message. A model asked to "say you don't know" may still improvise.
 - **Label answers**: show whether an answer came from my portfolio, from the web, or from general model knowledge.
-- **Search failures**: quotas and outages happen; fall back clearly instead of failing silently.
+- **Search failures**: quotas and outages happen. Fall back clearly instead of failing silently.
 - **Test the router** with a table of questions and expected routes.
 
 ## Trade-offs and alternatives
 
-- **Rules vs an LLM classifier.** Rules are fast, free, deterministic and easy to test, but brittle; an LLM classifier handles phrasing better at the cost of latency, money and occasional misroutes. A common middle ground is rules first, model only for ambiguous cases.
+- **Rules vs an LLM classifier.** Rules are fast, free, deterministic and easy to test, but brittle. An LLM classifier handles phrasing better at the cost of latency, money and occasional misroutes. A common middle ground is rules first, model only for ambiguous cases.
 - **Let the model decide when to search (tool choice) vs decide in code.** Letting the model call a search tool is flexible, but in code you can guarantee personal questions never reach the web.
-- **Strict vs lenient scope.** Strict scope avoids misuse and cost; lenient scope feels friendlier. A portfolio assistant benefits from strict scope with a polite explanation.
+- **Strict vs lenient scope.** Strict scope avoids misuse and cost. Lenient scope feels friendlier. A portfolio assistant benefits from strict scope with a polite explanation.
 
 ## Common mistakes
 
@@ -91,7 +91,7 @@ On the real site, an out-of-scope verdict is reconsidered if retrieval finds str
 
 ## Key takeaways
 
-- Different questions need different sources; decide which in code.
+- Different questions need different sources. Decide which in code.
 - Personal facts come only from published personal content.
 - Abstaining clearly is a feature, not a failure.
 - Label answers by source and test routing like any other business logic.

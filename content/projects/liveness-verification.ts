@@ -10,7 +10,7 @@ export const livenessVerification: Project = {
   publicationStatus: "published",
   evidence: "Professional Experience",
   organization: "FITPASS",
-  period: "Nov 2022 – Present",
+  period: "Nov 2022 to Present",
   categories: ["AI", "Web App"],
   tags: ["TensorFlow.js", "MediaPipe", "Face Landmarks", "Liveness", "QR Scanning", "Computer Vision"],
   stack: [
@@ -47,7 +47,7 @@ export const livenessVerification: Project = {
 
 - The frame is cropped to the preview area and compressed. JPEG quality is lowered step by step, then the size, until it fits the upload limit, so the face stays sharp.
 - Local gate before the paid call: the photo must contain exactly one sharp face before it is sent on.
-- Final verdict from Luxand: the photo goes to the Luxand photo liveness API, which decides whether it is a real, live person or a spoof (a printed photo, a screen, a mask). The browser checks only make sure a good photo reaches it; Luxand makes the call. Its response is normalised into pass, fail or unknown, and raw spoof messages are replaced with friendly retry text.
+- Final verdict from Luxand: the photo goes to the Luxand photo liveness API, which decides whether it is a real, live person or a spoof (a printed photo, a screen, a mask). The browser checks only make sure a good photo reaches it. Luxand makes the call. Its response is normalised into pass, fail or unknown, and raw spoof messages are replaced with friendly retry text.
 - The verified photo is uploaded to the backend, which can reply with a conflict, a block or a retryable failure. Each has its own screen. Users get 2 retries before they are sent home.
 
 **QR check-in, pass and flows**
@@ -77,7 +77,7 @@ Local gate (1 sharp face) ──► Luxand photo liveness (final verdict)
 Upload to backend ──► 200: replay saved request ──► success
                   └─► 409 conflict · 410 blocked · 400 retry (max 2)
 \`\`\``,
-    decisions: `- **Check quality locally, verify liveness with Luxand.** The browser rejects bad frames for free; Luxand, the paid anti-spoofing API, only sees photos likely to pass and gives the final yes or no.
+    decisions: `- **Check quality locally, verify liveness with Luxand.** The browser rejects bad frames for free. Luxand, the paid anti-spoofing API, only sees photos likely to pass and gives the final yes or no.
 - Pick the device's detector at runtime. Detecting the GPU and falling back to CPU fixed devices where the GPU model returned nothing, without slowing down everyone else.
 - Capture the best frame, not the first. Waiting for 3 clear frames and sending the sharpest one avoids uploading a frame caught mid-movement.
 - Strict first, relaxed later. Good photos by default, but nobody is stuck forever in bad light.

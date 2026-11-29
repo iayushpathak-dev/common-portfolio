@@ -11,7 +11,7 @@ export const corporateDashboardIntegrations: Project = {
   publicationStatus: "draft",
   evidence: "Professional Experience",
   organization: "FITPASS",
-  period: "Nov 2022 – Present",
+  period: "Nov 2022 to Present",
   categories: ["Web App","Integrations"],
   tags: ["Dashboards","Integrations","Corporate"],
   stack: [],

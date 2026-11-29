@@ -82,29 +82,23 @@ function stubStore(matches: RetrievedChunk[] | Error): VectorStore & { queries: 
 function setup({
   matches = [] as RetrievedChunk[] | Error,
   model = textModel(),
-  webModel,
   configured = true,
   questions,
 }: {
   matches?: RetrievedChunk[] | Error
   model?: MockLanguageModelV4
-  webModel?: MockLanguageModelV4
   configured?: boolean
   questions?: QuestionStore
 } = {}) {
   const store = stubStore(matches)
-  const searchRequests: boolean[] = []
   const deps: ChatDeps = {
-    models: ({ webSearch }) => {
-      searchRequests.push(webSearch)
-      return { model: webSearch && webModel ? webModel : model, tools: {} }
-    },
+    models: () => ({ model, tools: {} }),
     retrieval: configured ? { embedder: createFakeEmbedder().embedder, store } : null,
     fallbackChunks: () => [chunk("profile-about", 1, "Core profile facts")],
     now: () => new Date("2026-10-18T10:00:00Z"),
     questions,
   }
-  return { deps, store, searchRequests, model }
+  return { deps, store, model }
 }
 
 async function ask(deps: ChatDeps, questions: string[] | string, mode: "auto" | "knowledge" | "web" = "auto") {
@@ -171,13 +165,12 @@ describe("runChat: fixed replies (no model call)", () => {
 describe("runChat: grounded answers", () => {
   it("answers personal questions from retrieved chunks and cites exactly those pages", async () => {
     const matches = [chunk("project-bff", 0.82, "I built a BFF with Route Handlers."), chunk("experience-fitpass", 0.75), chunk("project-other", 0.3)]
-    const { deps, model, searchRequests } = setup({ matches })
+    const { deps, model } = setup({ matches })
     const res = await ask(deps, "What did you build at FITPASS?")
 
     expect(res.text).toBe("Grounded answer.")
     expect(res.metadata).toMatchObject({ route: "personal_rag", mode: "auto" })
     expect(res.sources).toEqual(["https://ayushpathak.co.in/project-bff", "https://ayushpathak.co.in/experience-fitpass"])
-    expect(searchRequests).toEqual([false]) // personal questions never get web search
 
     const system = JSON.stringify(model.doStreamCalls[0].prompt[0])
     expect(system).toContain("I built a BFF with Route Handlers.")
@@ -214,32 +207,49 @@ describe("runChat: grounded answers", () => {
   })
 })
 
-describe("runChat: web search", () => {
-  it("uses web search only for current technical questions in Auto mode", async () => {
-    const { deps, searchRequests } = setup()
+describe("runChat: no web search", () => {
+  it("answers 'latest version' questions without searching the web, and offers no search tools", async () => {
+    const { deps, model } = setup({ matches: [chunk("article-nextjs-16-data-loading-rule", 0.7)] })
     const res = await ask(deps, "What's new in the latest Next.js release?")
-    expect(res.metadata.route).toBe("web_search")
-    expect(searchRequests).toEqual([true])
-    expect(res.sources).toEqual([]) // only the search provider's own sources
-  })
-
-  it("never searches in My Knowledge mode", async () => {
-    const { deps, searchRequests } = setup()
-    await ask(deps, "What's new in the latest Next.js release?", "knowledge")
-    expect(searchRequests).toEqual([false])
-  })
-
-  it("falls back to an answer without search when the search quota is exhausted", async () => {
-    const quota = new APICallError({ message: "quota", url: "https://x", requestBodyValues: {}, statusCode: 429, isRetryable: false })
-    const { deps, searchRequests } = setup({ webModel: failingModel(quota) })
-    const res = await ask(deps, "What's new in the latest Next.js release?")
-    expect(searchRequests).toEqual([true, false])
-    expect(res.metadata).toMatchObject({ route: "general", searchUnavailable: true })
+    expect(res.metadata.route).toBe("technical_rag")
     expect(res.text).toBe("Grounded answer.")
+    expect(model.doStreamCalls[0].tools ?? []).toEqual([])
+  })
+
+  it("treats the removed 'web' mode from older open tabs as Auto", async () => {
+    const { deps } = setup({ matches: [chunk("project-bff", 0.9)] })
+    const res = await ask(deps, "What did you build at FITPASS?", "web")
+    expect(res.error).toBeUndefined()
+    expect(res.metadata).toMatchObject({ route: "personal_rag", mode: "auto" })
   })
 })
 
 describe("runChat: failures and observability", () => {
+  it("answers with the fallback model when the primary model is busy", async () => {
+    const busy = new APICallError({
+      message: "This model is currently experiencing high demand.",
+      url: "https://example.com",
+      requestBodyValues: {},
+      statusCode: 503,
+      isRetryable: true,
+    })
+    const primary = failingModel(busy)
+    const backup = textModel("Answer from the fallback model.")
+    const store = stubStore([chunk("project-fitshop", 0.9)])
+    const deps: ChatDeps = {
+      models: () => ({ model: primary, tools: {}, fallback: { model: backup, tools: {} } }),
+      retrieval: { embedder: createFakeEmbedder().embedder, store },
+      fallbackChunks: () => [],
+      now: () => new Date("2026-10-18T10:00:00Z"),
+    }
+    const res = await ask(deps, "What did you build on FITSHOP?")
+    expect(res.text).toBe("Answer from the fallback model.")
+    expect(res.error).toBeUndefined()
+    expect(res.sources).toEqual(["https://ayushpathak.co.in/project-fitshop"])
+    expect(primary.doStreamCalls).toHaveLength(1) // not retried
+    expect(res.log.fallback).toBe("provider")
+  })
+
   it("returns a safe error message when the model fails, with no citations", async () => {
     const boom = new APICallError({ message: "internal stack details", url: "https://x", requestBodyValues: {}, statusCode: 500, isRetryable: false })
     const { deps } = setup({ matches: [chunk("project-bff", 0.9)], model: failingModel(boom) })
@@ -256,16 +266,6 @@ describe("runChat: failures and observability", () => {
     expect(typeof res.log.totalMs).toBe("number")
     expect(typeof res.log.retrievalMs).toBe("number")
     expect(res.logs.join("\n")).not.toMatch(/FITPASS\?|Grounded answer/)
-  })
-
-  it("falls back to an answer without search when search fails for any reason, not only quota", async () => {
-    const bad = new APICallError({ message: "tool not supported", url: "https://x", requestBodyValues: {}, statusCode: 400, isRetryable: false })
-    const { deps, searchRequests } = setup({ webModel: failingModel(bad) })
-    const res = await ask(deps, "What's new in the latest Next.js release?")
-    expect(searchRequests).toEqual([true, false])
-    expect(res.metadata).toMatchObject({ route: "general", searchUnavailable: true })
-    expect(res.error).toBeUndefined()
-    expect(res.log.error).toBe("search_provider")
   })
 
   it("reports an empty answer (e.g. all tokens spent reasoning) instead of an empty bubble with citations", async () => {
