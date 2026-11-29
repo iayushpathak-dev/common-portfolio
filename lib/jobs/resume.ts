@@ -1,7 +1,9 @@
 import { z } from "zod"
 
 import { PROJECTS } from "@/content"
+import { BASE_RESUME } from "@/content/base-resume"
 import { PORTFOLIO } from "@/lib/portfolio"
+import { SITE_URL as PORTFOLIO_URL } from "@/lib/site"
 
 // Tailored resumes for the private /findjobs dashboard. The model may only reorder, select and
 // rephrase facts that are already in the portfolio. Everything it returns is cleaned so it reads
@@ -34,12 +36,13 @@ export const tailoredResumeSchema = z.object({
         company: z.string().trim().min(1).max(80),
         role: z.string().trim().min(1).max(80),
         period: z.string().trim().max(60),
+        tech: z.string().trim().max(300).optional().default(""),
         bullets: z.array(line).max(8),
       }),
     )
     .min(1)
     .max(6),
-  projects: z.array(z.object({ name: z.string().trim().min(1).max(80), bullets: z.array(line).min(1).max(4) })).max(5),
+  projects: z.array(z.object({ name: z.string().trim().min(1).max(80), bullets: z.array(line).min(1).max(4) })).max(3).optional().default([]),
   education: z.array(z.string().trim().min(1).max(160)).max(4),
   match: z.object({
     score: z.number().int().min(0).max(100),
@@ -86,6 +89,10 @@ export function candidateFacts() {
     (pr) => `- ${pr.title}${pr.organization ? ` (${pr.organization})` : ""}: ${pr.summary} Stack: ${pr.stack.join(", ")}`,
   )
   return [
+    "## Ayush's current resume (true facts, and the format to follow)",
+    BASE_RESUME,
+    "",
+    "## More detail from his portfolio (also true)",
     `Name: ${p.name}`,
     `Current role: ${p.role}. Total experience: ${p.totalExperience}. Location: ${p.location}.`,
     `Summary: ${p.summary}`,
@@ -108,18 +115,22 @@ export const RESUME_INSTRUCTIONS = `You tailor Ayush Pathak's resume for one job
 Hard rules:
 - Use ONLY facts from <facts>. Never invent numbers, tools, employers, dates, titles or results. If the job asks for something Ayush doesn't have, put it in match.gaps, never in the resume.
 - AI engineering items are learning, not job experience. Never place them under a company.
-- You may reorder, pick the most relevant bullets, merge bullets and rephrase so the job's keywords appear where they are true.
-- Keep every company from <facts> in experience, most recent first, with the same role and period. Older roles get one or two bullets.
-- Write like a real engineer wrote it: short, plain English, active voice, first person implied ("Built...", "Moved..."). One idea per bullet, at most about 25 words.
+- Follow the format of "Ayush's current resume" exactly. Same sections in the same order: summary, skills, experience, education. Same company names, roles and periods. Start from his current bullets and adjust them for this job: reorder, pick, merge, and rephrase so the job's keywords appear where they are true.
+- headline: his role plus 3 or 4 skills from the job that he really has, separated by " | ", like "Senior Frontend Engineer | React.js | Next.js | TypeScript | Performance".
+- summary: 2 or 3 sentences, about 60 words.
+- skills: keep his group names ("Core Frontend", "React & State Management", "Architecture", "APIs & Integration", "UI", "Performance & Quality", "AI & Computer Vision", "Engineering & AI Tools"). Put the job's most relevant items first. Drop a group only if it adds nothing for this job.
+- experience: FITPASS gets 5 to 7 bullets and a tech line (the tech field), the other jobs get 1 or 2 bullets. Each bullet starts with a past tense verb ("Built", "Moved", "Shipped"). One idea per bullet, at most about 28 words. Wrap the key number or result in **double asterisks** (at most one per bullet), like "used by **20+ corporate clients**".
+- projects: leave empty unless the job values something the experience bullets don't show.
+- education: "Degree, University, City, Country", one line each.
+- Write like a real engineer wrote it: short, plain English, active voice.
 - Never use em dashes, en dashes or semicolons. Never use these words: spearheaded, leveraged, utilized, synergy, passionate, results-driven, cutting-edge, robust, seamless, dynamic, innovative, delve, orchestrated, harnessed, world-class, best-in-class, go-getter, rockstar, ninja.
-- headline is one line like "Senior Frontend Engineer | React, Next.js, Performance".
 - match.score is your honest estimate (0 to 100) of how well the facts fit the job.
 - prep: what Ayush should study first for THIS job (topic, why it matters for this job, how to practise), likely interview questions for this company and role, which of his real stories to tell, smart questions to ask them, and a short day by day plan (up to 7 days). Write prep in simple English he can read quickly.
 
 Reply with ONE JSON object only, no markdown fences, matching this TypeScript type:
 { headline: string; summary: string; skills: { group: string; items: string[] }[];
-  experience: { company: string; role: string; period: string; bullets: string[] }[];
-  projects: { name: string; bullets: string[] }[]; education: string[];
+  experience: { company: string; role: string; period: string; tech?: string; bullets: string[] }[];
+  projects?: { name: string; bullets: string[] }[]; education: string[];
   match: { score: number; strongMatches: string[]; gaps: string[] };
   prep: { studyFirst: { topic: string; why: string; how: string }[]; likelyQuestions: string[];
           storiesToTell: string[]; questionsToAsk: string[]; plan: { day: string; focus: string }[] } }`
@@ -219,24 +230,28 @@ export function unknownEmployers(resume: TailoredResume): string[] {
   return resume.experience.map((e) => e.company).filter((c) => !known.has(c.toLowerCase()))
 }
 
-/** Plain text version for pasting into job portals. */
+/** Removes the **bold** markers for plain text. */
+export const stripBold = (t: string) => t.replace(/\*\*(.+?)\*\*/g, "$1")
+
+
+/** Plain text version for pasting into job portals, in the same order as the PDF. */
 export function resumeToText(r: TailoredResume) {
   const p = PORTFOLIO.profile
+  const link = (u: string) => u.replace(/^https?:\/\/(www\.)?/, "")
   return [
     p.name.toUpperCase(),
     r.headline,
-    `${p.contact.email} | ${p.contact.phone} | ${p.contact.linkedin} | https://www.ayushpathak.co.in`,
+    `${p.contact.phone} • ${p.contact.email} • ${link(p.contact.linkedin)} • ${link(PORTFOLIO_URL)}`,
     "",
-    "SUMMARY",
-    r.summary,
+    "PROFESSIONAL SUMMARY",
+    stripBold(r.summary),
     "",
     "SKILLS",
     ...r.skills.map((s) => `${s.group}: ${s.items.join(", ")}`),
     "",
-    "EXPERIENCE",
-    ...r.experience.flatMap((e) => [`${e.role}, ${e.company} (${e.period})`, ...e.bullets.map((b) => `- ${b}`), ""]),
-    r.projects.length ? "PROJECTS" : "",
-    ...r.projects.flatMap((pr) => [pr.name, ...pr.bullets.map((b) => `- ${b}`), ""]),
+    "WORK EXPERIENCE",
+    ...r.experience.flatMap((e) => [`${e.role} | ${e.company} | ${e.period}`, ...(e.tech ? [e.tech] : []), ...e.bullets.map((b) => `• ${stripBold(b)}`), ""]),
+    ...(r.projects.length ? ["PROJECTS", ...r.projects.flatMap((pr) => [pr.name, ...pr.bullets.map((b) => `• ${stripBold(b)}`), ""])] : []),
     "EDUCATION",
     ...r.education,
   ]

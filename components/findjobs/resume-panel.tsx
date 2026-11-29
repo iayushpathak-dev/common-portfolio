@@ -9,8 +9,7 @@ import { Textarea } from "@/components/ui/textarea"
 import type { SavedResume } from "@/lib/jobs/resume"
 import type { Application } from "@/lib/jobs/schema"
 import { PORTFOLIO } from "@/lib/portfolio"
-
-const PORTFOLIO_URL = "https://www.ayushpathak.co.in"
+import { SITE_URL as PORTFOLIO_URL } from "@/lib/site"
 
 type Draft = { company: string; role: string; jobDescription: string; notes: string; applicationId: string }
 const empty: Draft = { company: "", role: "", jobDescription: "", notes: "", applicationId: "" }
@@ -204,39 +203,46 @@ function ResumeView({ resume: r, onBack, onDelete }: { resume: SavedResume; onBa
         <List title="Gaps (not on the resume)" items={r.match.gaps} />
       </section>
 
-      {/* The printable resume. Everything else on the page is hidden when printing. */}
-      <article id="tailored-resume" className="resume-print rounded-lg border bg-white p-8 text-[13px] leading-snug text-neutral-900">
-        <header className="mb-3 border-b border-neutral-300 pb-2">
-          <h1 className="text-2xl font-bold">{p.name}</h1>
-          <p className="font-medium">{r.headline}</p>
-          <p className="text-xs text-neutral-700">
-            {p.contact.email} · {p.contact.phone} · {p.location} · {p.contact.linkedin.replace("https://www.", "")} · {PORTFOLIO_URL.replace("https://", "")}
+      {/* The printable resume, laid out like public/resume.pdf. Everything else is hidden when printing. */}
+      <article
+        id="tailored-resume"
+        className="resume-print mx-auto w-full max-w-[816px] rounded-lg border bg-white px-12 py-10 text-[13px] leading-[1.35] text-black"
+        style={{ fontFamily: "Arial, Helvetica, sans-serif" }}
+      >
+        <header className="mb-3 border-b border-neutral-400 pb-3">
+          <h1 className="text-[28px] leading-tight font-bold">{p.name.toUpperCase()}</h1>
+          <p className="text-[14px] font-bold">{r.headline}</p>
+          <p className="text-[12.5px]">
+            {p.contact.phone} • {p.contact.email} • {plainUrl(p.contact.linkedin)} • {plainUrl(PORTFOLIO_URL)}
           </p>
         </header>
-        <Section title="Summary">
-          <p>{r.summary}</p>
+        <Section title="Professional Summary">
+          <p>
+            <Bold text={r.summary} />
+          </p>
         </Section>
         <Section title="Skills">
-          <ul className="space-y-0.5">
-            {r.skills.map((s) => (
-              <li key={s.group}>
-                <span className="font-semibold">{s.group}:</span> {s.items.join(", ")}
-              </li>
-            ))}
-          </ul>
+          {r.skills.map((s) => (
+            <p key={s.group}>
+              <span className="font-bold">{s.group}:</span> {s.items.join(", ")}
+            </p>
+          ))}
         </Section>
-        <Section title="Experience">
+        <Section title="Work Experience">
           {r.experience.map((e) => (
-            <div key={`${e.company}-${e.role}`} className="mb-2">
-              <p className="flex justify-between gap-2 font-semibold">
+            <div key={`${e.company}-${e.role}`} className="mb-1.5">
+              <p className="flex justify-between gap-2 text-[13.5px] font-bold">
                 <span>
-                  {e.role}, {e.company}
+                  {e.role} | {e.company}
                 </span>
-                <span className="shrink-0 font-normal text-neutral-700">{e.period}</span>
+                <span className="shrink-0 font-normal">{e.period}</span>
               </p>
-              <ul className="ml-4 list-disc">
+              {e.tech && <p>{e.tech.replace(/^Tech:\s*/i, "")}</p>}
+              <ul className="ml-5 list-disc">
                 {e.bullets.map((b) => (
-                  <li key={b}>{b}</li>
+                  <li key={b}>
+                    <Bold text={b} />
+                  </li>
                 ))}
               </ul>
             </div>
@@ -245,11 +251,13 @@ function ResumeView({ resume: r, onBack, onDelete }: { resume: SavedResume; onBa
         {r.projects.length > 0 && (
           <Section title="Projects">
             {r.projects.map((pr) => (
-              <div key={pr.name} className="mb-1.5">
-                <p className="font-semibold">{pr.name}</p>
-                <ul className="ml-4 list-disc">
+              <div key={pr.name} className="mb-1">
+                <p className="font-bold">{pr.name}</p>
+                <ul className="ml-5 list-disc">
                   {pr.bullets.map((b) => (
-                    <li key={b}>{b}</li>
+                    <li key={b}>
+                      <Bold text={b} />
+                    </li>
                   ))}
                 </ul>
               </div>
@@ -257,11 +265,15 @@ function ResumeView({ resume: r, onBack, onDelete }: { resume: SavedResume; onBa
           </Section>
         )}
         <Section title="Education">
-          <ul>
-            {r.education.map((e) => (
-              <li key={e}>{e}</li>
-            ))}
-          </ul>
+          {r.education.map((e) => {
+            const [degree, ...rest] = e.split(", ")
+            return (
+              <p key={e}>
+                <span className="font-bold">{degree}</span>
+                {rest.length > 0 && `, ${rest.join(", ")}`}
+              </p>
+            )
+          })}
         </Section>
       </article>
 
@@ -304,12 +316,25 @@ function ResumeView({ resume: r, onBack, onDelete }: { resume: SavedResume; onBa
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <section className="mb-3">
-      <h2 className="mb-1 border-b border-neutral-200 text-xs font-bold tracking-wider text-neutral-700 uppercase">{title}</h2>
+    <section className="mb-2.5">
+      <h2 className="mb-1 text-[14px] font-bold uppercase">{title}</h2>
       {children}
     </section>
   )
 }
+
+/** Renders **bold** parts (key numbers) the way the PDF resume does. */
+function Bold({ text }: { text: string }) {
+  return (
+    <>
+      {text.split(/(\*\*.+?\*\*)/g).map((part, i) =>
+        part.startsWith("**") && part.endsWith("**") ? <strong key={i}>{part.slice(2, -2)}</strong> : <span key={i}>{part}</span>,
+      )}
+    </>
+  )
+}
+
+const plainUrl = (u: string) => u.replace(/^https?:\/\/(www\.)?/, "")
 
 function List({ title, items }: { title: string; items: string[] }) {
   if (items.length === 0) return null

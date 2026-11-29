@@ -19,7 +19,7 @@ const sample = (over: Partial<TailoredResume> = {}): TailoredResume => ({
   headline: "Senior Frontend Engineer | React, Next.js, Performance",
   summary: "Senior Frontend Engineer with 6+ years building React and Next.js apps.",
   skills: [{ group: "Core", items: ["React.js", "Next.js", "TypeScript"] }],
-  experience: [{ company: "FITPASS", role: "Senior Frontend Engineer", period: "Nov 2022 to Present", bullets: ["Built the BFF layer with Route Handlers."] }],
+  experience: [{ company: "FITPASS", role: "Senior Frontend Engineer", period: "Nov 2022 to Present", tech: "", bullets: ["Built the BFF layer with Route Handlers."] }],
   projects: [{ name: "Backend-for-Frontend", bullets: ["Shaped backend data for pages."] }],
   education: ["MCA, Graphic Era Deemed University"],
   match: { score: 82, strongMatches: ["Next.js App Router"], gaps: ["No GraphQL in production"] },
@@ -83,10 +83,21 @@ describe("facts and prompt", () => {
   })
   it("flags employers that aren't real", () => {
     expect(unknownEmployers(sample())).toEqual([])
-    expect(unknownEmployers(sample({ experience: [{ company: "Google", role: "SWE", period: "2020", bullets: [] }] }))).toEqual(["Google"])
+    expect(unknownEmployers(sample({ experience: [{ company: "Google", role: "SWE", period: "2020", tech: "", bullets: [] }] }))).toEqual(["Google"])
   })
-  it("builds a plain text copy with the portfolio link", () => {
-    expect(resumeToText(sample())).toContain("https://www.ayushpathak.co.in")
+  it("builds a plain text copy in the PDF order, with the portfolio link and no bold markers", () => {
+    const text = resumeToText(sample({ experience: [{ company: "FITPASS", role: "Senior Frontend Engineer", period: "Nov 2022 to Present", tech: "React.js, Next.js", bullets: ["Shipped it for **20+ clients**."] }] }))
+    expect(text).toContain("ayushpathak.co.in")
+    expect(text).toContain("Senior Frontend Engineer | FITPASS | Nov 2022 to Present")
+    expect(text).toContain("• Shipped it for 20+ clients.")
+    expect(text.indexOf("PROFESSIONAL SUMMARY")).toBeLessThan(text.indexOf("SKILLS"))
+    expect(text.indexOf("SKILLS")).toBeLessThan(text.indexOf("WORK EXPERIENCE"))
+  })
+
+  it("gives the model the current resume as the format to follow", () => {
+    const facts = candidateFacts()
+    expect(facts).toContain("PROFESSIONAL SUMMARY")
+    expect(facts).toContain("Lighthouse scores in the 90s")
   })
 })
 
@@ -110,7 +121,7 @@ describe("tailorResume", () => {
   })
 
   it("refuses a resume with a made-up employer", async () => {
-    const fake = JSON.stringify(sample({ experience: [{ company: "Google", role: "SWE", period: "2020", bullets: ["x"] }] }))
+    const fake = JSON.stringify(sample({ experience: [{ company: "Google", role: "SWE", period: "2020", tech: "", bullets: ["x"] }] }))
     const r = await tailorResume(input, async () => fake)
     expect(r.ok).toBe(false)
   })
