@@ -16,7 +16,12 @@ export const backendForFrontend: Project = {
   tags: ["Next.js", "Route Handlers", "BFF", "gRPC", "API design"],
   stack: ["Next.js Route Handlers", "JavaScript", "gRPC (@grpc/grpc-js, proto-loader)", "REST APIs"],
   featured: true,
-  visual: { kind: "diagram", clients: ["Web", "Partner apps"], hub: "BFF (Route Handlers)", backend: "Services & gRPC" },
+  visual: {
+    kind: "diagram",
+    clients: ["Web", "Partner apps"],
+    hub: "BFF (Route Handlers)",
+    backends: ["REST APIs", "Third-party APIs", "gRPC events"],
+  },
   updatedAt: "2026-11-24",
   sections: {
     problem:
