@@ -44,15 +44,13 @@ export default function OpengraphImage() {
             {initials}
           </div>
           <div style={{ display: "flex", flexDirection: "column" }}>
-            <div style={{ fontSize: 64, fontWeight: 700, lineHeight: 1.1 }}>{name}</div>
-            <div style={{ fontSize: 34, color: "#c7d2fe" }}>
-              {role} · {totalExperience}
-            </div>
+            <div style={{ display: "flex", fontSize: 64, fontWeight: 700, lineHeight: 1.1 }}>{name}</div>
+            <div style={{ display: "flex", fontSize: 34, color: "#c7d2fe" }}>{`${role} · ${totalExperience}`}</div>
           </div>
         </div>
 
         <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
-          <div style={{ fontSize: 40, lineHeight: 1.25, maxWidth: 1000 }}>
+          <div style={{ display: "flex", fontSize: 40, lineHeight: 1.25, maxWidth: 1000 }}>
             I build fast React and Next.js apps. Ask my AI assistant about my work.
           </div>
           <div style={{ display: "flex", gap: 14, flexWrap: "wrap" }}>
@@ -75,8 +73,8 @@ export default function OpengraphImage() {
         </div>
 
         <div style={{ display: "flex", justifyContent: "space-between", fontSize: 28, color: "#a5b4fc" }}>
-          <div>ayushpathak.co.in</div>
-          <div>Open to full-time roles</div>
+          <div style={{ display: "flex" }}>ayushpathak.co.in</div>
+          <div style={{ display: "flex" }}>Open to full-time roles</div>
         </div>
       </div>
     ),
