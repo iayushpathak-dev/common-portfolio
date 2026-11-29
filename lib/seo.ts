@@ -22,6 +22,7 @@ export function pageMetadata({
   noIndex?: boolean
 }): Metadata {
   const url = absoluteUrl(path)
+  const image = { url: absoluteUrl("/opengraph-image"), width: 1200, height: 630, alt: `${PORTFOLIO.profile.name}, Senior Frontend Engineer` }
   return {
     title,
     description,
@@ -33,9 +34,10 @@ export function pageMetadata({
       siteName: PORTFOLIO.profile.name,
       locale: "en_IN",
       type,
+      images: [image],
       ...(type === "article" ? { publishedTime, modifiedTime, authors: [PORTFOLIO.profile.name] } : {}),
     },
-    twitter: { card: "summary", title, description },
+    twitter: { card: "summary_large_image", title, description, images: [image.url] },
     ...(noIndex ? { robots: { index: false, follow: false } } : {}),
   }
 }
