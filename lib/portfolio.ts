@@ -90,14 +90,14 @@ export const PORTFOLIO = {
       summary:
         "Building the FITPASS web platform, membership platform, corporate partner web app and dietitian tools with React.js and Next.js.",
       highlights: [
-        "fitpass.co.in: built on Next.js, using SSR, SSG, ISR or CSR based on SEO and performance needs, with webhook-triggered ISR so content updates go live without a full rebuild.",
-        "BFF layer: built with Next.js Route Handlers to connect backend and external services, handle common business logic and route gRPC calls.",
-        "FITSHOP: rebuilt the membership platform on the App Router using Server Components and Server Actions.",
-        "Partner Studio: built the web app that 20+ corporate partners open inside their own apps, and moved it to a server-first Next.js 16 architecture.",
-        "Nutrition Dashboard: built a JSON-driven UI used by 20+ dietitians to manage plans for 60,000+ users.",
+        "fitpass.co.in: built and maintain the site on the Next.js App Router, with 200+ server-rendered routes and SEO metadata driven by the backend. Core Web Vitals pass for real users (LCP 1.6s, INP 110ms, CLS 0) and Lighthouse SEO is 100.",
+        "BFF layer: built a Backend-for-Frontend with Next.js Route Handlers that puts 200+ backend endpoints behind one API, trims legacy responses to what the UI needs, keeps keys on the server and turns website events into gRPC calls.",
+        "Partner Studio: rebuilt the web app that 20+ corporate and insurance partners open inside their own apps, on a server-first Next.js 16 setup with server-only login, Server Actions and a locked-down BFF.",
+        "Partner funnels: designed a config-driven funnel system and built all 20 co-branded partner membership funnels on it.",
+        "Nutrition Dashboard: built a JSON-driven dashboard (about 50 routes) used by 20+ dietitians to manage 60,000+ users.",
         "FitFeast on Agora: built dietitian chat and voice and video calls with Agora Chat and Agora RTC, including scheduled calls, call history and chat history migration.",
-        "Liveness verification: built a flow using TensorFlow Face Landmarks Detection to verify users before booking, and implemented QR scanning for gym workout attendance.",
-        // Confirmed by Ayush (Oct 2026). Not yet on public/resume.pdf.
+        "Liveness verification: built in-browser face checks with TensorFlow Face Landmarks and MediaPipe, plus QR check-in for gym attendance.",
+        "App screens on the web: built about 30 screens of the iOS and Android apps as web pages so they ship without an app store release, and rebuilt Fitshop on Server Components and Server Actions.",
         "Mentoring: mentor two junior developers.",
       ],
       technologies: [
@@ -411,9 +411,9 @@ export const PORTFOLIO = {
     preview: "View Resume (Preview)",
     print: "Print Resume",
     lastUpdatedLabel: "Last Updated",
-    lastUpdated: "August 2026",
+    lastUpdated: "December 2026",
     fileSizeLabel: "File Size",
-    fileSize: "272 KB",
+    fileSize: "7 KB",
     quickInfoTitle: "Quick Info",
     quickInfo: {
       experience: "Experience",
