@@ -5,7 +5,7 @@ export const fitpassCorporatePwa: Project = {
   slug: "fitpass-corporate-pwa",
   contentType: "project",
   title: "Partner Studio",
-  aka: "Partners Studio",
+  searchAliases: ["Partners Studio"],
   summary:
     "The FITPASS app that corporate and insurance partners open inside their own apps: gym bookings, QR check-in, doctor consultations, health checkups, face-scan health reports and membership upgrades. Built on a server-first Next.js 16 architecture with server-only login, Server Actions and a locked-down BFF.",
   publicationStatus: "published",
@@ -48,33 +48,33 @@ Nutrition coaching (FitFeast chat and calls on Agora) is a separate module: see 
 
 **Architecture**
 
-- Server-only login: the partner's link hits a route handler that signs the user in with Auth.js v5 (Credentials provider). The backend token and partner details stay inside an encrypted, httpOnly JWT cookie and never reach client code.
-- Session check on every route: \`proxy.js\` sends logged-out users to a "not authorized" page and returns 401 for API calls. Every page and Server Action checks the session again, and partner URLs (\`/order/[corporate_name]\`) must match the user's own partner or they return 404.
+- Server-only login: the partner's signed link is handled on the server, which signs the user in with Auth.js v5. The backend token and partner details stay inside an encrypted, httpOnly session cookie and never reach client code.
+- Session check on every route: logged-out users see a "not authorized" page and API calls get a 401. Every page and Server Action checks the session again, and partner-specific URLs only open for the user's own partner.
 - Three ways to reach the backend, each with one job:
-  - Reads on page open come from Server Components calling the backend directly, so no API call shows up in the browser.
-  - Writes are Server Actions that check the session, validate every input and return \`{ ok, message }\` for a toast.
+  - Reads on page open come from Server Components, so no API call shows up in the browser.
+  - Writes are Server Actions that check the session, validate every input and return a simple result for a toast.
   - Reads after the page opens (load more, search, filters) use TanStack Query through the app's own BFF.
-- Locked-down BFF: \`/api/service\` only runs services marked as client-callable, only with their listed params. Partner headers are built on the server from the session, never taken from the request.
-- Safe state: Zustand through a per-request store provider, so one user's data can't leak to another on the server. Flow state (cart session, last order, home route) lives in httpOnly cookies, not localStorage.
-- Backend rules shown cleanly: any 412 from the backend opens a shared "precondition failed" screen built from the response, and backend HTML is sanitised before rendering.
-- WebView-first UI: \`100dvh\` layouts, safe-area padding for notches, iOS keyboard handling with \`visualViewport\`, no rubber-band bounce, 16px inputs, screen transitions that respect reduced motion, and a browser target of Chrome 88+ and iOS Safari 14+.
-- Operations: a health endpoint for Kubernetes probes that doesn't call the backend (a backend outage can't restart frontend pods), a multi-stage Docker image running as a non-root user, one image for every environment through runtime env vars, and a written security review with a severity and owner for each issue.`,
+- Locked-down BFF: the browser can only call an allowlisted set of services with known params. Partner details are added on the server from the session, never taken from the request.
+- Safe state: Zustand through a per-request store provider, so one user's data can't leak to another on the server. Flow state lives in httpOnly cookies, not localStorage.
+- Backend rules shown cleanly: backend precondition errors open one shared screen built from the response, and backend HTML is sanitised before rendering.
+- WebView-first UI: \`100dvh\` layouts, safe-area padding for notches, iOS keyboard handling with \`visualViewport\`, no rubber-band bounce, 16px inputs, screen transitions that respect reduced motion, and support for older Chrome and iOS Safari versions.
+- Operations: a health check that doesn't depend on the backend, a Docker image that works in every environment through runtime config, and a security review with an owner for each issue.`,
     architecture: `\`\`\`text
-Partner app (WebView) ──signed link──► /verify-user (route handler)
-                                         └─ Auth.js signIn ──► encrypted httpOnly JWT cookie
+Partner app (WebView) ──signed link──► server sign-in (Auth.js)
+                                         └─ encrypted httpOnly session cookie
 
-Request ──► proxy.js (session check)
-   ├─ Server Components ──► callBackend()          reads on page open
-   ├─ Server Actions ──────► validate ──► backend   writes, return { ok, message }
-   └─ TanStack Query ──► /api/service (allowlist)  load more, search, filters
+Request ──► session check
+   ├─ Server Components ──► backend          reads on page open
+   ├─ Server Actions ─────► validate ──► backend   writes
+   └─ TanStack Query ──► BFF (allowlist)     load more, search, filters
                               │
-                 partner headers built on the server from the session
+                 partner details added on the server from the session
                               ▼
-                         Fitpass APIs
+                         FITPASS APIs
 \`\`\``,
     decisions: `- **Secrets and identity only on the server.** Tokens, partner headers and user identity come from the encrypted session, never from the browser or request params.
 - No client-side encryption. A key shipped in the JS bundle can be read by anyone. HTTPS protects the network, and server-side payload encryption keeps its key on the server.
-- One backend call per need. For example, the cart is viewed once per checkout, and actions end with a server \`redirect()\` so the page isn't re-rendered with extra calls.
+- One backend call per need. For example, actions end with a server redirect so the page isn't re-rendered with extra calls.
 - Shared screens, per-partner routes. Partners share the same screens. The partner in the session decides branding, entry route and which URLs are allowed.
 - JavaScript over TypeScript, by team choice. TypeScript can come back file by file later.`,
     tradeoffs: `- **Server-first vs client-only SPA:** server rendering is faster to first content and keeps secrets off the device, but needs a running server and a session for every page, and works less well offline.

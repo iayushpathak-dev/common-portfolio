@@ -24,7 +24,7 @@ import {
   Zap,
 } from "lucide-react"
 
-import { GithubIcon, LinkedinIcon, WhatsappIcon } from "@/components/brand-icons"
+import { GithubIcon, LinkedinIcon } from "@/components/brand-icons"
 
 // Your WhatsApp number with country code, digits only (e.g. "919876543210").
 const WHATSAPP_NUMBER = "917906190479"
@@ -74,7 +74,7 @@ export const PORTFOLIO = {
 
   highlights: [
     { value: "6+", label: "Years Experience", icon: Briefcase },
-    { value: "20+", label: "Corporate Clients on Partners Studio", icon: Building },
+    { value: "20+", label: "Corporate Clients on Partner Studio", icon: Building },
     { value: "60,000+", label: "Users on the Nutrition Dashboard", icon: Users },
     { value: "4", label: "Rendering Modes on fitpass.co.in (SSR, SSG, ISR, CSR)", icon: Blocks },
   ],
@@ -95,7 +95,7 @@ export const PORTFOLIO = {
         "FITSHOP: rebuilt the membership platform on the App Router using Server Components and Server Actions.",
         "Partner Studio: built the web app that 20+ corporate partners open inside their own apps, and moved it to a server-first Next.js 16 architecture.",
         "Nutrition Dashboard: built a JSON-driven UI used by 20+ dietitians to manage plans for 60,000+ users.",
-        "Aghora integration: real-time data and user flows across dietitian chat, scheduled calls, audio calls and chat history migration.",
+        "FitFeast on Agora: built dietitian chat and voice and video calls with Agora Chat and Agora RTC, including scheduled calls, call history and chat history migration.",
         "Liveness verification: built a flow using TensorFlow Face Landmarks Detection to verify users before booking, and implemented QR scanning for gym workout attendance.",
         // Confirmed by Ayush (Oct 2026). Not yet on public/resume.pdf.
         "Mentoring: mentor two junior developers.",
@@ -141,6 +141,17 @@ export const PORTFOLIO = {
         "Built interactive EdTech learning modules with React.js and HTML5, migrating content from Flash and improving accessibility.",
       highlights: [],
       technologies: ["React.js", "HTML5", "Accessibility"],
+    },
+  ],
+
+  // Personal projects shown on the resume page. Facts come from content/projects.
+  sideProjects: [
+    {
+      name: "AI portfolio assistant with RAG and MCP",
+      href: "/projects/ai-portfolio-assistant",
+      summary:
+        "Built the AI assistant on this site. It answers questions about my work only from my published content using RAG, cites its sources, and says so when it doesn't know. It streams answers from Claude with a fallback model, and the same content is available to Claude, ChatGPT or Cursor through an MCP server.",
+      technologies: ["Next.js 16", "TypeScript", "Vercel AI SDK", "RAG", "Upstash Vector", "MCP", "Vitest"],
     },
   ],
 
@@ -251,7 +262,6 @@ export const PORTFOLIO = {
       { label: "LinkedIn", href: CONTACT.linkedin, icon: LinkedinIcon },
       { label: "GitHub", href: CONTACT.github, icon: GithubIcon },
       { label: "Email", href: `mailto:${CONTACT.email}`, icon: Mail },
-      { label: "WhatsApp", href: CONTACT.whatsapp, icon: WhatsappIcon },
     ],
   },
 
@@ -394,6 +404,7 @@ export const PORTFOLIO = {
     skillsTitle: "Technical Skills",
     educationTitle: "Education",
     experienceTitle: "Professional Experience",
+    sideProjectsTitle: "Side Projects",
     keyTechnologies: "Key Technologies",
     actionsTitle: "Resume Actions",
     download: "Download Resume (PDF)",

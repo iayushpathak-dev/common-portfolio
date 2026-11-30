@@ -127,7 +127,7 @@ export const FAQ: FaqEntry[] = [
     question: "What is the BFF layer you built?",
     variants: ["Backend for frontend?", "Why did you build a BFF?", "How does your API layer work?"],
     answer:
-      "A Backend-for-Frontend in Next.js Route Handlers. The browser calls one /api/service route with a service name. A map of 200+ entries resolves it to the backend URL and the right headers. It filters legacy responses down to what the UI uses, adds per-corporate UI config, wraps third-party APIs (geocoding, reCAPTCHA, face scan, uploads) in our own response format, and turns website events into gRPC calls.",
+      "A Backend-for-Frontend in Next.js Route Handlers. The browser calls one BFF route with a service name. A map of 200+ entries resolves it to the right backend call and headers. It filters legacy responses down to what the UI uses, adds per-corporate UI config, wraps third-party APIs (maps, bot checks, face scan, uploads) in our own response format, and turns website events into gRPC calls.",
     href: "/projects/backend-for-frontend",
     tags: ["BFF", "Architecture", "gRPC"],
   },
@@ -136,14 +136,14 @@ export const FAQ: FaqEntry[] = [
     question: "Have you worked with gRPC?",
     variants: ["gRPC experience?", "Where did you use gRPC?"],
     answer:
-      "Yes. In the website's BFF, /api/grpc-service turns website events into calls to the event service (GeneralEvent.SendGeneralEvent). The event data goes into a protobuf Any field, the client is created from the .proto file at runtime, and the proto files ship with the standalone build.",
+      "Yes. In the website's BFF, a route turns website events into gRPC calls to the event service. The event data is packed into a protobuf message, the client is created from the proto files at runtime, and those files ship with the standalone build.",
     href: "/projects/backend-for-frontend",
     tags: ["gRPC"],
   },
   {
     id: "partner-studio",
     question: "What is Partner Studio?",
-    variants: ["What is the corporate partner app?", "Tell me about Partners Studio", "Corporate app inside partner apps"],
+    variants: ["What is the corporate partner app?", "Tell me about Partner Studio", "Corporate app inside partner apps"],
     answer:
       "Partner Studio is the FITPASS app that corporate and insurance partners open inside their own apps: gym bookings, QR check-in, doctor consultations, health checkups, face-scan health reports and membership upgrades. It's used by 20+ partners. The new version runs on Next.js 16 with server-only Auth.js login, Server Components for reads, Server Actions for writes and an allowlisted BFF.",
     href: "/projects/fitpass-corporate-pwa",
@@ -163,7 +163,7 @@ export const FAQ: FaqEntry[] = [
     question: "How do you handle authentication and security in your apps?",
     variants: ["How do you keep your apps secure?", "Auth approach?"],
     answer:
-      "In Partner Studio, login happens only on the server with Auth.js: the backend token stays in an encrypted httpOnly cookie. proxy.js checks the session on every route, partner URLs must match the user's own partner, the BFF only runs allowlisted services with allowlisted params, and secrets live only in server-only files. I also keep a written security review with severity and owner for each issue.",
+      "In Partner Studio, login happens only on the server with Auth.js: the backend token stays in an encrypted httpOnly cookie. The session is checked on every route, partner URLs only open for the user's own partner, the BFF only runs allowlisted services, and secrets stay on the server. Every issue we find gets an owner and a fix.",
     href: "/projects/fitpass-corporate-pwa",
     tags: ["Security", "Auth"],
   },

@@ -69,6 +69,8 @@ export type Project = {
   title: string
   /** Internal or product name, when the title is descriptive. */
   aka?: string
+  /** Other spellings people may type. Used only to route assistant questions, never shown. */
+  searchAliases?: string[]
   summary: string
   publicationStatus: PublicationStatus
   evidence: EvidenceLabel

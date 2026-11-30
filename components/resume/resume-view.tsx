@@ -11,6 +11,7 @@ import {
   Quote,
   RefreshCw,
   Settings,
+  Sparkles,
   User,
   UserRound,
   Zap,
@@ -25,7 +26,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { PORTFOLIO } from "@/lib/portfolio"
 import { cn } from "@/lib/utils"
 
-const { profile, highlights, experience, skillGroups, education, resumePage: copy, sidebar } = PORTFOLIO
+const { profile, highlights, experience, skillGroups, education, sideProjects, resumePage: copy, sidebar } = PORTFOLIO
 
 const TABS = (["summary", "skills", "experience", "education"] as const).map((key) => ({ key, label: copy.tabs[key] }))
 
@@ -51,8 +52,9 @@ export function ResumeView() {
               <Education />
             </TabPanel>
           </div>
-          <TabPanel tab="experience" className="grid">
+          <TabPanel tab="experience" className="grid gap-4">
             <Experience />
+            <SideProjects />
           </TabPanel>
         </ResumeTabs>
       </div>
@@ -199,6 +201,29 @@ function Experience() {
     <section className={card}>
       <SectionTitle icon={Briefcase}>{copy.experienceTitle}</SectionTitle>
       <ExperienceTimeline technologiesTitle={copy.keyTechnologies} />
+    </section>
+  )
+}
+
+function SideProjects() {
+  return (
+    <section className={card}>
+      <SectionTitle icon={Sparkles}>{copy.sideProjectsTitle}</SectionTitle>
+      <ul className="flex flex-col gap-3">
+        {sideProjects.map((p) => (
+          <li key={p.name} className="rounded-xl border bg-background/40 p-3 text-sm">
+            <a href={p.href} className="font-medium hover:underline">
+              {p.name}
+            </a>
+            <p className="mt-1 leading-relaxed text-foreground/85">{p.summary}</p>
+            <div className="mt-2 flex flex-wrap gap-1.5">
+              {p.technologies.map((t) => (
+                <Chip key={t}>{t}</Chip>
+              ))}
+            </div>
+          </li>
+        ))}
+      </ul>
     </section>
   )
 }

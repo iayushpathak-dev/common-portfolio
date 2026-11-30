@@ -9,11 +9,16 @@ const EVIDENCE_TONES: Record<EvidenceLabel, string> = {
   Planned: "border-border bg-muted text-muted-foreground",
 }
 
+// What the badge says. "Professional Experience" reads like a section title on project cards.
+const EVIDENCE_TEXT: Partial<Record<EvidenceLabel, string>> = {
+  "Professional Experience": "From my work",
+}
+
 /** How much first-hand experience the content reflects. */
 export function EvidenceBadge({ label, className }: { label: EvidenceLabel; className?: string }) {
   return (
     <span className={cn("inline-flex w-fit items-center rounded-md border px-2 py-0.5 text-xs font-medium", EVIDENCE_TONES[label], className)}>
-      {label}
+      {EVIDENCE_TEXT[label] ?? label}
     </span>
   )
 }
