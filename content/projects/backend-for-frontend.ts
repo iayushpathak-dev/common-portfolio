@@ -30,24 +30,23 @@ export const backendForFrontend: Project = {
       "Browsers can't call gRPC, shouldn't see backend URLs or keys, and shouldn't have to deal with each API's quirks. Every corporate partner also needs its own UI behaviour from the same screens.",
     contribution: `I built the BFF layer in the website with Next.js Route Handlers:
 
-- One service map: the browser sends a service name and params to \`/api/service\`. A map of 200+ entries resolves it to the backend URL, method, content type and the right headers (guest, logged-in, Fitshop or corporate), so pages never know where data comes from.
+- One service map: the browser sends a service name and params to a single BFF route. A map of 200+ entries resolves it to the right backend call and the right headers for each user type, so pages never know where data comes from.
 - Filtered responses from the old codebase: responses from the older APIs are filtered on the server, so the UI gets only the fields it uses instead of the full legacy payload.
 - Per-corporate UI config: a custom config per corporate partner is added on top of the API data, so the same screens show the right branding, steps and options for each partner.
-- Third-party API routes: dedicated routes for geocoding, place details, IP lookup, reCAPTCHA verification, face scan and file uploads. Keys stay on the server, and each route **reshapes the third-party response into our own format**, so the UI doesn't depend on any vendor's response shape.
-- gRPC event tracking: \`/api/grpc-service\` turns website events into gRPC calls to the event service (\`GeneralEvent.SendGeneralEvent\`). The event data is packed into a protobuf \`Any\` field, the client is created from the \`.proto\` file at runtime, and the proto files are bundled into the standalone build.`,
+- Third-party API routes: dedicated routes for services like maps, bot protection, face scan and file uploads. Keys stay on the server, and each route **reshapes the third-party response into our own format**, so the UI doesn't depend on any vendor's response shape.
+- gRPC event tracking: a BFF route turns website events into gRPC calls to the event service. The event data is packed into a protobuf message, the gRPC client is created from the proto definitions at runtime, and those files are bundled into the standalone build.`,
     architecture: `\`\`\`text
 Web / partner apps ──HTTP──► BFF (Next.js Route Handlers)
                                │
-                               ├─ /api/service ── service map (200+)
+                               ├─ service route ── service map (200+)
                                │     ├─ headers per user type (guest · member · corporate)
                                │     ├─ filter legacy responses ──► only what the UI needs
                                │     └─ merge per-corporate UI config
                                │
-                               ├─ third-party routes (geocode · IP · reCAPTCHA · face scan · files)
+                               ├─ third-party routes (maps · bot check · face scan · files)
                                │     └─ keys on server, response reshaped to our format
                                │
-                               └─ /api/grpc-service ──gRPC──► event service
-                                                         (GeneralEvent, protobuf Any)
+                               └─ event route ──gRPC──► event service (protobuf)
 \`\`\`
 
 The frontends only know the BFF's HTTP API. Backend URLs, keys, protocols and response quirks stay on the server.`,

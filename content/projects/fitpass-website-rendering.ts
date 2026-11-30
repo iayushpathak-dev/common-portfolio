@@ -51,20 +51,18 @@ export const fitpassWebsiteRendering: Project = {
 - Dynamic SEO routes: a catch-all route resolves city pages and filtered studio listings from the URL, and follows 301/302 redirects and 404s returned by the API.
 - Performance: device-specific LCP image preloads with \`fetchPriority="high"\`, reserved aspect ratios on hero banners for zero layout shift, \`next/font\` with \`display: swap\`, lazy-loaded below-the-fold sections with \`next/dynamic\`, and CDN image optimisation.
 - Analytics: one tracking helper fans each event out to GA4, Meta Pixel and Segment, keeps campaign attribution (UTM and gclid, captured in the request proxy) across a funnel, and sends server-side Meta Conversions API events with hashed user data.
-- Integrations through the [BFF](/projects/backend-for-frontend): the browser talks only to Next.js Route Handlers, which add auth headers, call backend, gRPC and third-party services (geocoding, reCAPTCHA v3, face scan) and return encrypted payloads.
-- Deployment: containerised the app as a Next.js standalone build behind nginx and supervisor on Kubernetes, with a health check that holds nginx until Next.js is ready.`,
+- Integrations through the [BFF](/projects/backend-for-frontend): the browser talks only to Next.js Route Handlers, which add auth on the server and call backend, gRPC and third-party services.
+- Deployment: containerised the app as a Next.js standalone build behind nginx, with a health check so traffic only arrives once the app is ready.`,
     architecture: `\`\`\`text
-Visitor ──► nginx ──► Next.js standalone server (Docker / k8s)
+Visitor ──► nginx ──► Next.js standalone server (Docker)
                         │
-                        ├─ proxy.ts: request headers, campaign cookie, CORS allow-list
+                        ├─ request proxy: campaign attribution
                         │
                         ├─ Server Components (SSR)
                         │    generateMetadata + page data ◄── backend APIs (meta, studios, cities, blogs)
                         │
                         ├─ Route Handlers (BFF)
-                        │    /api/service ──► REST APIs
-                        │    /api/grpc-service ──► gRPC event service
-                        │    geocoding · reCAPTCHA · face scan · file uploads
+                        │    REST APIs · gRPC event service · third-party services
                         │
                         └─ Client components
                              forms, maps, sliders, analytics (GA4 · Meta Pixel · Segment)
@@ -73,7 +71,7 @@ Visitor ──► nginx ──► Next.js standalone server (Docker / k8s)
 - Metadata owned by the backend. Titles, descriptions, canonicals and Open Graph come from the API's \`meta\` object, so the SEO team can change them without a deploy.
 - Indexing controlled by environment. One helper returns \`noindex\` everywhere except production, so staging copies never get indexed.
 - No backend URLs or keys in the browser. Client calls go through Route Handlers, which add credentials on the server.
-- Standalone output. The Docker image ships only the traced server and static assets, and runs \`node server.js\` without npm. Files read at runtime (gRPC \`.proto\` definitions) are added explicitly with \`outputFileTracingIncludes\`.`,
+- Standalone output. The Docker image ships only the traced server and static assets, and runs without npm. Files read at runtime, like gRPC proto definitions, are added to the build explicitly.`,
     tradeoffs: `- **SSR vs SSG/ISR:** per-request rendering is always fresh and can personalise, but every request costs server time. Static or incrementally regenerated pages are faster and cheaper, but need a revalidation strategy and can't depend on cookies.
 - API-driven metadata: flexible for SEO teams, but a slow or failing API delays or degrades the page head, so fallbacks matter.
 - A BFF in the same Next.js app: one deploy and one language, but website traffic and API traffic scale together.

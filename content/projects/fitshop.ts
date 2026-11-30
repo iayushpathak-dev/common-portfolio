@@ -40,7 +40,7 @@ Server Components (home · category · collection · product)
    └──► Shop APIs ──► HTML with prices, stock, variants
 
 Client layout (React Context: cart, variant picker, loading lock)
-   ├─ Add / +/− buttons ──► BFF (/api/service, encrypted) ──► cart add / update
+   ├─ Add / +/− buttons ──► BFF (encrypted) ──► cart add / update
    │        └─ normalise cart ──► { productId → qty }, [variants in cart]
    ├─ Variant picker ──► product variants API (on demand)
    └─ Cart page ──► coupon check ──► FitCash ──► address

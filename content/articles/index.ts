@@ -396,7 +396,7 @@ export const ARTICLES: Article[] = [
       "Fourteen findings from reviewing an App Router app: a built-in Auth.js route that let users edit their session, tokens in logs, Host-header redirects, and turning it into a checklist.",
     category: "Architecture",
     tags: ["Security", "Next.js", "Auth.js", "Code Review"],
-    publicationStatus: "published",
+    publicationStatus: "draft",
     learningStatus: "Professional Experience",
     updatedAt: "2026-11-29",
     icon: "bug",

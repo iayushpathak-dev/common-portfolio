@@ -16,7 +16,7 @@ const NAMES = [
   PORTFOLIO.profile.firstName,
   "pathak",
   ...PORTFOLIO.experience.map((j) => j.company),
-  ...PROJECTS.flatMap((p) => [p.title, p.aka ?? ""]),
+  ...PROJECTS.flatMap((p) => [p.title, p.aka ?? "", ...(p.searchAliases ?? [])]),
 ]
   .map((n) => n.trim().toLowerCase())
   .filter((n) => n.length >= 3)

@@ -97,7 +97,7 @@ describe("facts and prompt", () => {
   it("gives the model the current resume as the format to follow", () => {
     const facts = candidateFacts()
     expect(facts).toContain("PROFESSIONAL SUMMARY")
-    expect(facts).toContain("Lighthouse scores in the 90s")
+    expect(facts).toContain("Lighthouse SEO is 100")
   })
 })
 

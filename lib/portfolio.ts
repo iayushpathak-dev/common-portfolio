@@ -24,7 +24,7 @@ import {
   Zap,
 } from "lucide-react"
 
-import { GithubIcon, LinkedinIcon, WhatsappIcon } from "@/components/brand-icons"
+import { GithubIcon, LinkedinIcon } from "@/components/brand-icons"
 
 // Your WhatsApp number with country code, digits only (e.g. "919876543210").
 const WHATSAPP_NUMBER = "917906190479"
@@ -74,7 +74,7 @@ export const PORTFOLIO = {
 
   highlights: [
     { value: "6+", label: "Years Experience", icon: Briefcase },
-    { value: "20+", label: "Corporate Clients on Partners Studio", icon: Building },
+    { value: "20+", label: "Corporate Clients on Partner Studio", icon: Building },
     { value: "60,000+", label: "Users on the Nutrition Dashboard", icon: Users },
     { value: "4", label: "Rendering Modes on fitpass.co.in (SSR, SSG, ISR, CSR)", icon: Blocks },
   ],
@@ -90,14 +90,14 @@ export const PORTFOLIO = {
       summary:
         "Building the FITPASS web platform, membership platform, corporate partner web app and dietitian tools with React.js and Next.js.",
       highlights: [
-        "fitpass.co.in: built on Next.js, using SSR, SSG, ISR or CSR based on SEO and performance needs, with webhook-triggered ISR so content updates go live without a full rebuild.",
-        "BFF layer: built with Next.js Route Handlers to connect backend and external services, handle common business logic and route gRPC calls.",
-        "FITSHOP: rebuilt the membership platform on the App Router using Server Components and Server Actions.",
-        "Partner Studio: built the web app that 20+ corporate partners open inside their own apps, and moved it to a server-first Next.js 16 architecture.",
-        "Nutrition Dashboard: built a JSON-driven UI used by 20+ dietitians to manage plans for 60,000+ users.",
-        "Aghora integration: real-time data and user flows across dietitian chat, scheduled calls, audio calls and chat history migration.",
-        "Liveness verification: built a flow using TensorFlow Face Landmarks Detection to verify users before booking, and implemented QR scanning for gym workout attendance.",
-        // Confirmed by Ayush (Oct 2026). Not yet on public/resume.pdf.
+        "fitpass.co.in: built and maintain the site on the Next.js App Router, with 200+ server-rendered routes and SEO metadata driven by the backend. Core Web Vitals pass for real users (LCP 1.6s, INP 110ms, CLS 0) and Lighthouse SEO is 100.",
+        "BFF layer: built a Backend-for-Frontend with Next.js Route Handlers that puts 200+ backend endpoints behind one API, trims legacy responses to what the UI needs, keeps keys on the server and turns website events into gRPC calls.",
+        "Partner Studio: rebuilt the web app that 20+ corporate and insurance partners open inside their own apps, on a server-first Next.js 16 setup with server-only login, Server Actions and a locked-down BFF.",
+        "Partner funnels: designed a config-driven funnel system and built all 20 co-branded partner membership funnels on it.",
+        "Nutrition Dashboard: built a JSON-driven dashboard (about 50 routes) used by 20+ dietitians to manage 60,000+ users.",
+        "FitFeast on Agora: built dietitian chat and voice and video calls with Agora Chat and Agora RTC, including scheduled calls, call history and chat history migration.",
+        "Liveness verification: built in-browser face checks with TensorFlow Face Landmarks and MediaPipe, plus QR check-in for gym attendance.",
+        "App screens on the web: built about 30 screens of the iOS and Android apps as web pages so they ship without an app store release, and rebuilt Fitshop on Server Components and Server Actions.",
         "Mentoring: mentor two junior developers.",
       ],
       technologies: [
@@ -141,6 +141,17 @@ export const PORTFOLIO = {
         "Built interactive EdTech learning modules with React.js and HTML5, migrating content from Flash and improving accessibility.",
       highlights: [],
       technologies: ["React.js", "HTML5", "Accessibility"],
+    },
+  ],
+
+  // Personal projects shown on the resume page. Facts come from content/projects.
+  sideProjects: [
+    {
+      name: "AI portfolio assistant with RAG and MCP",
+      href: "/projects/ai-portfolio-assistant",
+      summary:
+        "Built the AI assistant on this site. It answers questions about my work only from my published content using RAG, cites its sources, and says so when it doesn't know. It streams answers from Claude with a fallback model, and the same content is available to Claude, ChatGPT or Cursor through an MCP server.",
+      technologies: ["Next.js 16", "TypeScript", "Vercel AI SDK", "RAG", "Upstash Vector", "MCP", "Vitest"],
     },
   ],
 
@@ -251,7 +262,6 @@ export const PORTFOLIO = {
       { label: "LinkedIn", href: CONTACT.linkedin, icon: LinkedinIcon },
       { label: "GitHub", href: CONTACT.github, icon: GithubIcon },
       { label: "Email", href: `mailto:${CONTACT.email}`, icon: Mail },
-      { label: "WhatsApp", href: CONTACT.whatsapp, icon: WhatsappIcon },
     ],
   },
 
@@ -394,15 +404,16 @@ export const PORTFOLIO = {
     skillsTitle: "Technical Skills",
     educationTitle: "Education",
     experienceTitle: "Professional Experience",
+    sideProjectsTitle: "Side Projects",
     keyTechnologies: "Key Technologies",
     actionsTitle: "Resume Actions",
     download: "Download Resume (PDF)",
     preview: "View Resume (Preview)",
     print: "Print Resume",
     lastUpdatedLabel: "Last Updated",
-    lastUpdated: "August 2026",
+    lastUpdated: "December 2026",
     fileSizeLabel: "File Size",
-    fileSize: "272 KB",
+    fileSize: "7 KB",
     quickInfoTitle: "Quick Info",
     quickInfo: {
       experience: "Experience",
