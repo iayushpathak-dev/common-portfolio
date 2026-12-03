@@ -38,13 +38,13 @@ export const claudeCodeWorkflow: Project = {
 **3. Verification the agent runs itself**
 
 - \`npm run lint\` and \`npm run build\` must pass after every change. In this portfolio, CI runs lint, typecheck, 118 tests and the build on every PR.
-- For auth and proxy changes, the app runs against a **small mock backend** and the agent checks real flows with \`curl\` and a cookie jar: login link → session cookie → pages and API calls.
+- For auth changes, the app runs against a **small mock backend** and the agent checks real flows end to end with \`curl\`.
 - Server Actions are tested directly with \`curl\`, using the action ID from the build's server-reference manifest.
 
 **4. AI-assisted reviews and docs**
 
 - Security review: a written review of auth, the BFF, Server Actions, cookies and logging, with severity, owner and fix for each issue, plus a checklist for new code. Read before adding any action, cookie or backend call.
-- Code maps: for the Agora integration, a doc traces every SDK call and where each key and token comes from (prop → state → env → backend API). It turned token bugs into lookups.
+- Code maps: for a third-party SDK integration, a doc traces every SDK call and where its inputs come from. It turned session bugs into quick lookups.
 
 **5. Grounded content**
 

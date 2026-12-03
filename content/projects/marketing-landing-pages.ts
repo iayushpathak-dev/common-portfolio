@@ -16,7 +16,7 @@ export const marketingLandingPages: Project = {
   tags: ["Landing pages", "Conversion funnels", "A/B variants", "SEO", "Next.js"],
   stack: ["Next.js App Router", "React.js", "Tailwind CSS", "Route Handlers", "CMS APIs"],
   visual: { kind: "icon", icon: "megaphone" },
-  updatedAt: "2026-11-24",
+  updatedAt: "2026-12-03",
   sections: {
     problem:
       "Marketing runs paid campaigns on Google and Facebook, CRM campaigns and seasonal offers all year. Every campaign needs a landing page that loads fast on mobile, keeps the campaign attribution and takes the user from the ad to a paid membership in as few steps as possible.",
@@ -25,16 +25,13 @@ export const marketingLandingPages: Project = {
 - Membership pages also have to rank in search, while ad pages must not compete with them.`,
     contribution: `I built and maintain these pages in the website. The main groups:
 
-| Routes | What they are |
-|---|---|
-| \`/subscription\` and \`/subscription/*\` | Subscription offer pages: plan durations with MRP vs offer price and per-month cost, plus 6-7-8 month offers, offers with extra benefits, a city-aware membership page with nearby studios, onboarding, payment and thank-you |
-| \`/subscription/spin-wheel-6m\`, \`/subscription/spin-wheel-12m\` | Spin-the-wheel campaigns: the user spins for a discount or a free goodies kit, which is added to their plan |
-| \`/subscription/dynamic-page-url\` | One page whose plans and content come from the API based on the campaign in the URL |
-| \`/subscription-optional/*\` | Offer and challenge pages with plans, user details, payment and thank-you |
-| \`/google-lp/*\`, \`/google-display-lp/*\`, \`/fb-lp/*\` | Ad-channel landing pages per product (FITPASS, Lite, Pro, Ultra) and offer, including A/B variants of the same offer |
-| \`/landing-page/[title]\` | Landing pages built entirely from the CMS, with title and description from the CMS too |
-| \`/marketing/*\` | Campaign pages whose body is HTML from the backend. The CTA sends users to sign-up, plans, vertical plans or membership depending on device and login state |
-| \`/membership\`, \`/membership/[plan]\`, \`/subscription-1m/*\` | SEO membership pages: plan pages with content from the API, JSON-LD and metadata, plus the monthly plan flow |
+- Subscription offer pages: plan durations with MRP vs offer price and per-month cost, special offers with extra benefits, and a city-aware membership page with nearby studios.
+- Spin-the-wheel campaigns: the user spins for a discount or a free goodies kit, which is added to their plan.
+- API-driven campaign pages: one page whose plans and content come from the API based on the campaign in the URL.
+- Ad-channel landing pages: separate pages per ad channel, product and offer, including A/B variants of the same offer.
+- CMS pages: landing pages built entirely from the CMS, including their SEO title and description.
+- Marketing HTML pages: campaign pages whose body comes from the backend, with a call to action that adapts to device and login state.
+- SEO membership pages: plan pages with content from the API, structured data and metadata.
 
 How they work:
 
@@ -45,7 +42,7 @@ How they work:
 - Location: the city is worked out from the visitor's IP to show nearby studios and local plans.
 - SEO: membership pages are indexable, with metadata from the API, canonical URLs and structured data. Robots rules are set per page and default to noindex outside production.`,
     architecture: `\`\`\`text
-Ad / CRM / SEO ──► landing page (subscription · spin wheel · google-lp · fb-lp · CMS · marketing HTML · membership)
+Ad / CRM / SEO ──► landing page (offers · spin wheel · ad variants · CMS · marketing HTML · membership)
                        │  UTM + gclid captured, campaign read from URL
                        ▼
            content + plans from API / CMS (by campaign, city)
