@@ -1,18 +1,18 @@
 ## Introduction
 
-Several of the frontends I've worked on encrypted their API requests in the browser. The request body was AES-encrypted before `fetch`, the response was decrypted after it, and the key came from an environment variable. In the network tab everything looked like random Base64, so it felt secure.
+A common pattern in frontend codebases is to encrypt API requests in the browser. The request body is AES-encrypted before `fetch`, the response is decrypted after it, and the key comes from an environment variable. In the network tab everything looks like random Base64, so it feels secure.
 
-It wasn't. This article explains why, and what we did instead when we rebuilt one of those apps on Next.js 16.
+It isn't. This article explains why, and what to do instead.
 
 ## Problem statement
 
-The setup looked like this:
+The setup usually looks like this:
 
 - A key and IV in `NEXT_PUBLIC_*` (Next.js) or `VITE_*` / `REACT_APP_*` env vars.
 - A helper that encrypts every request body and decrypts every response.
-- In a Create React App project, Node's `crypto` and `stream` polyfilled into the browser bundle with webpack overrides so the encryption library would run.
+- Sometimes Node's `crypto` and `stream` polyfilled into the browser bundle so the encryption library will run.
 
-The goal was to stop people from reading or changing API traffic. The setup didn't achieve that, and it added cost.
+The goal is to stop people from reading or changing API traffic. The setup doesn't achieve that, and it adds cost.
 
 ## Learning objectives
 
@@ -46,7 +46,7 @@ It does have costs:
 
 ### What "safe" actually means
 
-When we rebuilt the vendor app on Next.js 16, we wrote down a simpler definition:
+A simpler definition works better:
 
 - **No secrets in the browser.** Backend URLs, auth tokens, app keys and encryption keys live only in `server-only` files and non-public env vars.
 - **No request can act as another user.** The server takes the user's identity from the session cookie, never from request params.
@@ -54,10 +54,10 @@ When we rebuilt the vendor app on Next.js 16, we wrote down a simpler definition
 
 ### Where encryption still belongs
 
-Our backend expects an encrypted user payload header on some services. That's fine, as long as the encryption happens on the server:
+Sometimes a backend really does expect an encrypted payload. That's fine, as long as the encryption happens on the server:
 
 ```text
-Browser → POST /api/service { service, params }       (plain JSON over HTTPS)
+Browser → POST to your own API route                  (plain JSON over HTTPS)
         → Next.js server: read user from session,
           build the payload, encrypt with a server-only key
         → Backend
@@ -74,8 +74,8 @@ Before: key in a public env var, encrypted in the browser.
 import cryptLib from "cryptlib";
 
 export const encryptPayload = (json) => {
-  const key = cryptLib.getHashSha256(process.env.NEXT_PUBLIC_PAYLOAD_KEY, 32);
-  return cryptLib.encrypt(JSON.stringify(json), key, process.env.NEXT_PUBLIC_PAYLOAD_IV);
+  const key = cryptLib.getHashSha256(process.env.NEXT_PUBLIC_ENCRYPTION_KEY, 32);
+  return cryptLib.encrypt(JSON.stringify(json), key, process.env.NEXT_PUBLIC_ENCRYPTION_IV);
 };
 ```
 
@@ -86,16 +86,16 @@ After: the same encryption with `node:crypto`, in a server-only module.
 import "server-only";
 import { createCipheriv, createHash } from "node:crypto";
 
-const key = createHash("sha256").update(process.env.PAYLOAD_HASH).digest("hex").slice(0, 32);
+const key = createHash("sha256").update(process.env.ENCRYPTION_SECRET).digest("hex").slice(0, 32);
 
 function encrypt(text) {
-  const cipher = createCipheriv("aes-256-cbc", Buffer.from(key), Buffer.from(process.env.PAYLOAD_IV));
+  const cipher = createCipheriv("aes-256-cbc", Buffer.from(key), Buffer.from(process.env.ENCRYPTION_IV));
   return Buffer.concat([cipher.update(text, "utf8"), cipher.final()]).toString("base64");
 }
 
 export function userHeaders({ user }) {
   if (!user) throw new Error("No session user");
-  return { "X-User-Payload": encrypt(JSON.stringify({ user_id: user.user_id /* ... */ })) };
+  return { "X-Payload": encrypt(JSON.stringify({ user_id: user.user_id /* ... */ })) };
 }
 ```
 

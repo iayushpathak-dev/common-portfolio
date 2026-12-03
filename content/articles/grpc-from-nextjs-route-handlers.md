@@ -1,8 +1,8 @@
 ## Introduction
 
-Most of the FITPASS website talks to the backend over REST, but event tracking goes to a gRPC service. Browsers can't call gRPC services directly, so a Next.js Route Handler sits in between: the page sends JSON, the server calls the gRPC method.
+Many websites talk to their backend over REST but have a few services, such as event tracking, that speak gRPC. Browsers can't call gRPC services directly, so a Next.js Route Handler sits in between: the page sends JSON, the server calls the gRPC method.
 
-The integration itself was straightforward. The surprise was in the build: the standalone output contained the **whole project**, source files and `.env` included. This article covers the gRPC setup and the one-line cause of that problem.
+The integration itself is straightforward. The gotcha is in the build: with one innocent-looking line, the standalone output can contain the **whole project**, source files and `.env` included. This article covers the gRPC setup and how to avoid that problem.
 
 ## Problem statement
 
@@ -28,22 +28,22 @@ The integration itself was straightforward. The surprise was in the build: the s
 ### The request flow
 
 ```text
-Page (client) → POST /api/grpc-service { service, params }
+Page (client) → POST /api/events { service, params }
              → Route Handler: look up proto file, package, service and method by service key
-             → grpc-js client → gRPC server (e.g. GeneralEvent.SendGeneralEvent)
+             → grpc-js client → gRPC server (e.g. EventService.SendEvent)
 ```
 
 The client sends only a **service key** and params. The proto path, package, service name and method come from a map on the server. If the browser could choose the proto file, it could make the server read any file it names.
 
-### Why the build included everything
+### Why the build can include everything
 
-The helper originally built the proto path from whatever the caller passed in:
+Imagine a helper that builds the proto path from whatever the caller passes in:
 
 ```js
 const absoluteProtoPath = path.join(process.cwd(), protoUrl); // protoUrl comes from the caller
 ```
 
-To be safe, Next.js's tracer has to assume a fully dynamic path under `process.cwd()` could point at **any** file in the project. So it traced the whole project into `.next/standalone`: source code, config and `.env`. Nothing fails when this happens, so it's easy to miss. The server runs normally. It just ships files it should never contain.
+To be safe, Next.js's tracer has to assume a fully dynamic path under `process.cwd()` could point at **any** file in the project. So it traces the whole project into `.next/standalone`: source code, config and `.env`. Nothing fails when this happens, so it's easy to miss. The server runs normally. It just ships files it should never contain.
 
 ### The fix, in two parts
 
@@ -85,7 +85,7 @@ export function callGrpc({ protoFile, packageName, serviceName, methodName, payl
 module.exports = {
   output: "standalone",
   outputFileTracingIncludes: {
-    "/api/grpc-service": ["./proto/**/*"],
+    "/api/events": ["./proto/**/*"],
   },
 };
 ```

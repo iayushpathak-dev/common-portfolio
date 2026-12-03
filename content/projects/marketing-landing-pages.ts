@@ -25,16 +25,13 @@ export const marketingLandingPages: Project = {
 - Membership pages also have to rank in search, while ad pages must not compete with them.`,
     contribution: `I built and maintain these pages in the website. The main groups:
 
-| Routes | What they are |
-|---|---|
-| \`/subscription\` and \`/subscription/*\` | Subscription offer pages: plan durations with MRP vs offer price and per-month cost, plus 6-7-8 month offers, offers with extra benefits, a city-aware membership page with nearby studios, onboarding, payment and thank-you |
-| \`/subscription/spin-wheel-6m\`, \`/subscription/spin-wheel-12m\` | Spin-the-wheel campaigns: the user spins for a discount or a free goodies kit, which is added to their plan |
-| \`/subscription/dynamic-page-url\` | One page whose plans and content come from the API based on the campaign in the URL |
-| \`/subscription-optional/*\` | Offer and challenge pages with plans, user details, payment and thank-you |
-| \`/google-lp/*\`, \`/google-display-lp/*\`, \`/fb-lp/*\` | Ad-channel landing pages per product (FITPASS, Lite, Pro, Ultra) and offer, including A/B variants of the same offer |
-| \`/landing-page/[title]\` | Landing pages built entirely from the CMS, with title and description from the CMS too |
-| \`/marketing/*\` | Campaign pages whose body is HTML from the backend. The CTA sends users to sign-up, plans, vertical plans or membership depending on device and login state |
-| \`/membership\`, \`/membership/[plan]\`, \`/subscription-1m/*\` | SEO membership pages: plan pages with content from the API, JSON-LD and metadata, plus the monthly plan flow |
+- Subscription offer pages: plan durations with MRP vs offer price and per-month cost, special multi-month offers, a city-aware membership page with nearby studios, onboarding, payment and thank-you.
+- Spin-the-wheel campaigns: the user spins for a discount or a free goodies kit, which is added to their plan.
+- Campaign-driven pages whose plans and content come from the API based on the campaign in the URL.
+- Offer and challenge pages with plans, user details, payment and thank-you.
+- Ad-channel landing pages for Google and Facebook per product and offer, including A/B variants of the same offer.
+- Landing pages built entirely from the CMS, and campaign pages whose body comes from the backend, with a call to action that adapts to device and login state.
+- SEO membership pages: plan pages with content from the API, structured data and metadata, plus the monthly plan flow.
 
 How they work:
 
@@ -42,10 +39,10 @@ How they work:
 - Campaign data drives the page: plans, prices and content come from the API or CMS for the campaign in the URL, so most new campaigns need content, not code.
 - Attribution is kept end to end: UTM and gclid from the ad are captured on the first request and stay with the user through the funnel, and each step sends analytics events (GA4, Meta Pixel, Segment).
 - Urgency features: offer countdown timers, offer banners, the spin wheel and limited-time pricing.
-- Location: the city is worked out from the visitor's IP to show nearby studios and local plans.
+- Location: the visitor's city is used to show nearby studios and local plans.
 - SEO: membership pages are indexable, with metadata from the API, canonical URLs and structured data. Robots rules are set per page and default to noindex outside production.`,
     architecture: `\`\`\`text
-Ad / CRM / SEO ──► landing page (subscription · spin wheel · google-lp · fb-lp · CMS · marketing HTML · membership)
+Ad / CRM / SEO ──► landing page (subscription · spin wheel · ad variants · CMS · campaign · membership)
                        │  UTM + gclid captured, campaign read from URL
                        ▼
            content + plans from API / CMS (by campaign, city)

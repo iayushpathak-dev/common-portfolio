@@ -25,10 +25,10 @@ export const configurableCorporateJourneys: Project = {
       "Every partner wants its own branding, plans, prices, eligibility check and sometimes free goodies or add-ons, and new partners keep signing up. Building each funnel as a separate page would mean 20 copies of the same checkout, each drifting and breaking on its own.",
     contribution: `I designed the funnel system and built all 20 partner funnels on it, inside the marketing website:
 
-- One funnel, many partners: each partner is a JSON config with branding, copy, which steps to show, eligibility rules, plan settings and API settings. A dynamic \`corporate/[corporate_name]\` route and shared templates render the right funnel from it.
+- One funnel, many partners: each partner is a JSON config with branding, copy, which steps to show, eligibility rules, plan settings and API settings. One dynamic page and shared templates render the right funnel from it.
 - Multi-step purchase flow: landing offer → plans → user details → OTP verification → goodies and add-ons → delivery address → checkout → payment → thank-you. Steps can be switched on or off per partner. For example, goodies and address only appear when a partner's plan includes a physical kit.
 - Shared funnel state: a context carries the partner, selected plan, verified user, add-ons and address across every step and page, so users can move back and forth without losing data.
-- Plans from the CMS: partner plans and prices come from a CMS endpoint, so the business team can change them without a deploy.
+- Plans from the CMS: partner plans and prices come from the CMS, so the business team can change them without a deploy.
 - Pricing transparency: a benefit breakdown sheet shows MRP, partner discount and the final price. A "discount locked" step shows the partner price until the user verifies they belong to the partner.
 - Address and checkout: saved-address selection, a new-address form with city autocomplete, and an order summary before payment.
 - Reusable sections: hero banners, plan cards, comparisons, FAQs and testimonials are shared building blocks, so a new partner page is assembled rather than coded.`,
@@ -36,7 +36,7 @@ export const configurableCorporateJourneys: Project = {
 Partner config (JSON)          CMS (partner plans and prices)
         │                                  │
         ▼                                  ▼
-corporate/[corporate_name] ──► shared step templates
+partner page ──────────────► shared step templates
         │
         │   Funnel context: partner · plan · user · add-ons · address
         ▼
