@@ -1,6 +1,6 @@
 ## Introduction
 
-The partner app I work on started as a Vite + React PWA: about 370 files in `src`, React Router, `useEffect` data fetching, request headers built in the browser and a service worker. It worked, but every partner screen loaded the same way: blank shell, spinner, API call, render. And everything the backend needed, including tokens, had to live in the browser.
+The partner app I work on started as a Vite + React PWA: a few hundred files, React Router, `useEffect` data fetching and a service worker. It worked, but every screen loaded the same way: blank shell, spinner, API call, render. And a client-only app has to keep more of its logic in the browser than you'd like.
 
 We rebuilt it on Next.js 16 with React 19 and Tailwind CSS 4. This article covers what changed and why, and the decisions I'd make again.
 
@@ -9,7 +9,7 @@ We rebuilt it on Next.js 16 with React 19 and Tailwind CSS 4. This article cover
 The old app had three structural issues:
 
 1. **Every screen was client-rendered.** Data arrived after hydration, so every page showed a loader.
-2. **The browser called the backend directly.** Request headers, including static tokens and an encrypted user payload, were built in client code.
+2. **The browser talked to the backend directly.** Anything the browser can do, anyone with dev tools can see, so more logic belonged on a server.
 3. **One pattern for everything.** Reads, writes, searches and "load more" all used `useEffect` plus a request helper, with no caching and hand-written race guards.
 
 A straight copy into Next.js would have kept all three.
@@ -32,21 +32,21 @@ A straight copy into Next.js would have kept all three.
 ### 1. One proxy, one service map
 
 ```text
-Browser → POST /api/service { service, params }
-        → serverServices[service] → { url, method, headers }
+Browser → POST /api/<proxy> { service, params }
+        → service map (server only) → { url, method, headers }
         → backend
 ```
 
 - The service map is `server-only`, so backend URLs never reach the bundle.
 - `headers` can be a function of the session user, so per-user headers are built on the server.
 - Only services with a `client: [param names]` list can be called from the browser, and only with those params. Everything else returns 404.
-- The backend's status and body pass through unchanged. A network error becomes a `502`.
+- Network errors become a clean error response instead of a crash.
 
 ### 2. Login moved to the server
 
-The partner apps open our app with a signed link. In the old app, the client read the token from the URL, called the auth API and stored the result in `localStorage`.
+In a client-only app, login has to happen in the browser, and the result ends up stored in the browser too.
 
-Now the link hits a Route Handler (`/verify-user`) with no page and no client JavaScript. It calls Auth.js `signIn("credentials")` on the server, which validates the token with the backend, stores the result in an encrypted httpOnly cookie and redirects to a same-site path. A missing or bad token goes to a `/not-authorized` page.
+In the new app, sign-in is a Route Handler with no page and no client JavaScript. It uses Auth.js on the server, the session lives in a cookie that client code can't read, and the user is redirected into the app. Anything invalid goes to a friendly "not authorised" page.
 
 ### 3. Data loading by kind, not by habit
 
@@ -54,7 +54,7 @@ Now the link hits a Route Handler (`/verify-user`) with no page and no client Ja
 - Writes → Server Actions.
 - User-driven reads (search, date tabs, infinite lists) → React Query through the proxy.
 
-Before porting more screens, I scanned all of the old `src` folder and listed every place each pattern appeared: search boxes with debounce, date tabs that refetch, "see more" lists, and a value shown on two screens. That became the migration order. It also showed that the app never polled an API: what looked like polling was local countdown timers.
+Before porting more screens, I scanned the whole old codebase and listed every place each pattern appeared: search boxes with debounce, date tabs that refetch, "see more" lists, and a value shown on two screens. That became the migration order. It also showed that what looked like polling was really local countdown timers.
 
 ### 4. JavaScript, on purpose
 
@@ -62,7 +62,7 @@ The new project started in TypeScript and was converted to plain JavaScript on p
 
 ### 5. Same look, new platform
 
-- The same fonts via `next/font`, and the same IcoMoon icon font via `next/font/local`, with inline SVG icons replaced by the font.
+- The same fonts via `next/font`, including the app's icon font via `next/font/local`.
 - The same screen transition (fade and slide), in `app/template.js`, which re-mounts on navigation.
 - Colours as Tailwind 4 theme tokens instead of raw hex values.
 
@@ -71,23 +71,23 @@ The new project started in TypeScript and was converted to plain JavaScript on p
 The proxy route, simplified:
 
 ```js
-// app/api/service/route.js
+// A generic allowlisted proxy route (names simplified)
 import { auth } from "@/auth";
-import { callBackend } from "@/services/backend";
-import { serverServices } from "@/services/serverServices";
+import { fetchFromBackend } from "@/lib/backend";
+import { services } from "@/lib/services";
 
 export async function POST(request) {
   const session = await auth();
   if (!session) return Response.json({ error: "Unauthorized" }, { status: 401 });
 
   const { service, params = {} } = await request.json();
-  const config = Object.hasOwn(serverServices, service) ? serverServices[service] : null;
+  const config = Object.hasOwn(services, service) ? services[service] : null;
   if (!config?.client) return Response.json({ code: 404, message: "Unknown service" }, { status: 404 });
 
   const allowed = Object.fromEntries(config.client.filter((k) => k in params).map((k) => [k, params[k]]));
 
   try {
-    const res = await callBackend(service, allowed, { user: session.user });
+    const res = await fetchFromBackend(service, allowed, { user: session.user });
     return res.status === 204 ? new Response(null, { status: 204 }) : Response.json(res.data, { status: res.status });
   } catch {
     return Response.json({ code: 502, message: "Backend unavailable" }, { status: 502 });
@@ -97,10 +97,10 @@ export async function POST(request) {
 
 ## Production considerations
 
-- **Mock the backend for verification.** Pointing the service base URL at a small local mock and using `curl` with a cookie jar let us test login, the proxy and Server Actions without real accounts.
+- **Mock the backend for verification.** A small local mock backend let us test login, the proxy and Server Actions end to end without real accounts.
 - **Old WebViews.** The app runs inside partner apps on older Android WebViews and iOS 14. Set `browserslist` early, because it affects the JS transpiling and the CSS output.
-- **Health checks that don't call the backend.** `/api/health` returns `200` without touching the backend, so a backend outage doesn't make Kubernetes restart the frontend pods.
-- **Deploy config is separate.** Removing `output: "standalone"` changes the start command. The Dockerfile and process manager must match.
+- **Health checks that don't call the backend.** A health check that depends on the backend means a backend outage can restart your frontend too.
+- **Deploy config is separate.** Changing the Next.js output mode changes how the app starts, so the container setup must change with it.
 
 ## Trade-offs and alternatives
 

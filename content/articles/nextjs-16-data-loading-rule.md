@@ -41,7 +41,7 @@ React Query only replaces the third row. The first page of a list still comes fr
 
 All three paths follow the same checks:
 
-- Check the session (a `proxy.js` check plus `auth()` inside every Server Action).
+- Check the session (a proxy check plus `auth()` inside every Server Action).
 - Take the user's identity from the session, **never** from request params.
 - Pick only the fields you need from client input.
 - Return only what the screen needs, not the raw backend response.
@@ -60,11 +60,11 @@ A read on page open, in a Server Component:
 
 ```js
 // app/orders/page.js
-import { callBackend } from "@/services/backend";
+import { fetchFromBackend } from "@/lib/backend";
 import OrderList from "./_components/OrderList";
 
 export default async function OrdersPage() {
-  const res = await callBackend("my_orders", { page_number: 1 });
+  const res = await fetchFromBackend("orders", { page: 1 });
   return <OrderList initialPage={res.data.result} />;
 }
 ```

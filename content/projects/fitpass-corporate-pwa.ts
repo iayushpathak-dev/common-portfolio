@@ -7,7 +7,7 @@ export const fitpassCorporatePwa: Project = {
   title: "Partner Studio",
   aka: "Partners Studio",
   summary:
-    "The FITPASS app that corporate and insurance partners open inside their own apps: gym bookings, QR check-in, doctor consultations, health checkups, face-scan health reports and membership upgrades. Built on a server-first Next.js 16 architecture with server-only login, Server Actions and a locked-down BFF.",
+    "The FITPASS app that corporate and insurance partners open inside their own apps: gym bookings, QR check-in, doctor consultations, health checkups, face-scan health reports and membership upgrades. Built server-first on Next.js 16, with login and partner identity handled only on the server.",
   publicationStatus: "published",
   evidence: "Professional Experience",
   organization: "FITPASS",
@@ -18,7 +18,7 @@ export const fitpassCorporatePwa: Project = {
     "Next.js 16 App Router",
     "React 19",
     "Server Components and Server Actions",
-    "Auth.js v5",
+    "Auth.js",
     "TanStack Query",
     "Zustand",
     "Tailwind CSS 4",
@@ -27,60 +27,52 @@ export const fitpassCorporatePwa: Project = {
   ],
   featured: true,
   visual: { kind: "icon", icon: "smartphone" },
-  updatedAt: "2026-11-24",
+  updatedAt: "2026-12-03",
   sections: {
     problem:
-      "Corporate and insurance partners give FITPASS to their employees and customers. Those users shouldn't have to install another app, so FITPASS runs as a web app inside each partner's own app (WebView) or browser. A signed link from the partner logs the user in, and the experience is scoped to that partner.",
-    challenge: `- One codebase serves 20+ partners, each with its own entry route, branding and features, inside WebViews on old Android and iOS devices.
+      "Corporate and insurance partners give FITPASS to their employees and customers. Those users shouldn't have to install another app, so FITPASS runs as a web app inside each partner's own app (WebView) or browser. The user arrives already signed in from the partner's app, and the experience is scoped to that partner.",
+    challenge: `- One codebase serves 20+ partners, each with its own branding and features, inside WebViews on old Android and iOS devices.
 - The app covers a lot: fitness bookings, healthcare, face-based checks and payments.
-- It handles tokens, partner identity and payments, so nothing sensitive can live in the browser, and no user may act as another user or another partner.`,
+- It deals with user identity, partner identity and payments, so nothing sensitive can live in the browser, and no user may act as another user or another partner.`,
     contribution: `I designed the architecture and built the app.
 
 **Features**
 
 - Fitness: studio search, studio details and reviews, workout schedule, bookings, favourite studios, QR check-in and "Show your pass".
-- Healthcare (Fitheal): doctor consultation (specialities, doctors, reviews, slot booking, my consultations) and health checkups (plans, providers, address with location search, slot booking, bookings), plus an electronic health record, health quizzes and an HRA.
-- Identity and health checks: in-browser face [liveness verification](/projects/liveness-verification) with QR check-in, camera permission and device-eligibility screens, and a face-scan health report with vitals and priority focus areas.
-- Membership upgrade: plans → order → complimentary goodies → checkout with coupons → payment, with order details, invoices, payment history and my orders.
+- Healthcare: doctor consultations (specialities, doctors, reviews, slot booking) and health checkups (plans, providers, address with location search, slot booking), plus a health record, health quizzes and a health risk assessment.
+- Identity and health checks: in-browser face [liveness verification](/projects/liveness-verification) with QR check-in, and a face-scan health report with vitals and focus areas.
+- Membership upgrade: plans, order, goodies, checkout with coupons and payment, with order details, invoices and payment history.
 - Profile: edit profile, email and mobile change with OTP, delivery addresses.
 
-Nutrition coaching (FitFeast chat and calls on Agora) is a separate module: see [FitFeast WebView](/projects/fitfeast-webview).
+Nutrition coaching is a separate module: see [FitFeast](/projects/fitfeast-webview).
 
-**Architecture**
+**How it is built**
 
-- Server-only login: the partner's link hits a route handler that signs the user in with Auth.js v5 (Credentials provider). The backend token and partner details stay inside an encrypted, httpOnly JWT cookie and never reach client code.
-- Session check on every route: \`proxy.js\` sends logged-out users to a "not authorized" page and returns 401 for API calls. Every page and Server Action checks the session again, and partner URLs (\`/order/[corporate_name]\`) must match the user's own partner or they return 404.
-- Three ways to reach the backend, each with one job:
-  - Reads on page open come from Server Components calling the backend directly, so no API call shows up in the browser.
-  - Writes are Server Actions that check the session, validate every input and return \`{ ok, message }\` for a toast.
-  - Reads after the page opens (load more, search, filters) use TanStack Query through the app's own BFF.
-- Locked-down BFF: \`/api/service\` only runs services marked as client-callable, only with their listed params. Partner headers are built on the server from the session, never taken from the request.
-- Safe state: Zustand through a per-request store provider, so one user's data can't leak to another on the server. Flow state (cart session, last order, home route) lives in httpOnly cookies, not localStorage.
-- Backend rules shown cleanly: any 412 from the backend opens a shared "precondition failed" screen built from the response, and backend HTML is sanitised before rendering.
-- WebView-first UI: \`100dvh\` layouts, safe-area padding for notches, iOS keyboard handling with \`visualViewport\`, no rubber-band bounce, 16px inputs, screen transitions that respect reduced motion, and a browser target of Chrome 88+ and iOS Safari 14+.
-- Operations: a health endpoint for Kubernetes probes that doesn't call the backend (a backend outage can't restart frontend pods), a multi-stage Docker image running as a non-root user, one image for every environment through runtime env vars, and a written security review with a severity and owner for each issue.`,
+- Server-first: pages render on the server and read their data there, so the browser gets finished HTML and very few API calls are visible on the client.
+- Login and identity stay on the server: the partner's app hands the user over, the server signs them in, and the session can't be read or changed by client code.
+- Every page and every action checks the session and the user's partner on the server, so a user can only ever see their own partner's pages.
+- Clear split for data: Server Components for reads on page load, Server Actions for writes (validated on the server), and a small, locked-down API layer for things like search and "load more".
+- Safe shared state: a per-request store, so one user's data can never leak into another user's page on the server.
+- Friendly errors: business rules from the backend show up as clear, shared screens instead of broken pages.
+- WebView-first UI: layouts that handle notches, on-screen keyboards and old Android and iOS browsers, with motion that respects reduced-motion settings.
+- Production ready: containerised, one build for every environment, and a written security review with an owner for each issue.`,
     architecture: `\`\`\`text
-Partner app (WebView) ──signed link──► /verify-user (route handler)
-                                         └─ Auth.js signIn ──► encrypted httpOnly JWT cookie
+Partner app (WebView) ──► sign-in handled on the server ──► secure session
 
-Request ──► proxy.js (session check)
-   ├─ Server Components ──► callBackend()          reads on page open
-   ├─ Server Actions ──────► validate ──► backend   writes, return { ok, message }
-   └─ TanStack Query ──► /api/service (allowlist)  load more, search, filters
-                              │
-                 partner headers built on the server from the session
-                              ▼
-                         Fitpass APIs
+Request ──► session + partner check (server)
+   ├─ Server Components ──► backend      reads on page load
+   ├─ Server Actions ─────► backend      writes, validated on the server
+   └─ client fetches ─────► small, allow-listed API layer ──► backend
 \`\`\``,
-    decisions: `- **Secrets and identity only on the server.** Tokens, partner headers and user identity come from the encrypted session, never from the browser or request params.
-- No client-side encryption. A key shipped in the JS bundle can be read by anyone. HTTPS protects the network, and server-side payload encryption keeps its key on the server.
-- One backend call per need. For example, the cart is viewed once per checkout, and actions end with a server \`redirect()\` so the page isn't re-rendered with extra calls.
-- Shared screens, per-partner routes. Partners share the same screens. The partner in the session decides branding, entry route and which URLs are allowed.
+    decisions: `- **Secrets and identity only on the server.** Tokens and partner identity never reach the browser or come from it.
+- No "encryption" in the browser. A key shipped to the browser can be read by anyone, so real protection lives on the server.
+- One backend call per need, so pages stay fast on slow networks.
+- Shared screens, per-partner rules. All partners use the same screens. The partner in the session decides branding and what the user can see.
 - JavaScript over TypeScript, by team choice. TypeScript can come back file by file later.`,
-    tradeoffs: `- **Server-first vs client-only SPA:** server rendering is faster to first content and keeps secrets off the device, but needs a running server and a session for every page, and works less well offline.
-- Web app in a WebView vs native app: one web codebase that updates instantly inside every partner app, but less access to device APIs.
-- Server Actions for writes: less hand-written API code, but they run one at a time per client and are still public endpoints, so each one checks the session and validates input.`,
-    limitations: "Screens are being moved onto this architecture one by one, so a few still use static data until their APIs are ready.",
+    tradeoffs: `- **Server-first vs client-only SPA:** server rendering is faster to first content and keeps secrets off the device, but needs a running server for every page and works less well offline.
+- Web app in a WebView vs native app: one web codebase that updates instantly inside every partner app, but less access to device features.
+- Server Actions for writes: less hand-written API code, but they are still public endpoints, so each one checks the session and validates input.`,
+    limitations: "Screens are being moved onto this architecture one by one.",
     impact: "Used by 20+ corporate and insurance partners.",
     lessons: null,
   },

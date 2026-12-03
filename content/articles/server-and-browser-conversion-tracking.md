@@ -1,8 +1,8 @@
 ## Introduction
 
-The FITPASS website's landing pages and membership funnels are paid for by ads, so marketing needs every step tracked: page view, sign-up, checkout, purchase. They need it in three tools: Google Analytics 4, the Meta Pixel and Segment. Browser-only tracking loses events to ad blockers, iOS privacy features and users who close the tab right after paying.
+When landing pages and membership funnels are paid for by ads, marketing needs every step tracked: page view, sign-up, checkout, purchase. They need it in three tools: Google Analytics 4, the Meta Pixel and Segment. Browser-only tracking loses events to ad blockers, iOS privacy features and users who close the tab right after paying.
 
-This article covers how we send the same events to three tools from one call, and how we added Meta's Conversions API on the server without counting conversions twice.
+This article covers how to send the same events to three tools from one call, and how to add Meta's Conversions API on the server without counting conversions twice.
 
 ## Problem statement
 
@@ -29,15 +29,15 @@ This article covers how we send the same events to three tools from one call, an
 
 ### 1. One call, three tools
 
-`trackMultiEvent(eventName, payload, { google, facebook, segment }, isFinalStep)` decides per event which tools receive it. Each tool's call is in its own `try/catch`, so one failing SDK doesn't stop the others. Segment only fires when a logged-in user id is known.
+One tracking function takes the event, its data and a list of tools, and decides per event which tools receive it. Each tool's call is in its own `try/catch`, so one failing SDK doesn't stop the others. Segment only fires when a logged-in user id is known.
 
 ### 2. Attribution that survives the funnel
 
-The proxy (`proxy.js`, formerly middleware) looks at every request's query string. If it has a `gclid` or `utm_source`, it saves the query string in a cookie for 24 hours. On the client, tracking data such as the source page URL is merged into a `localStorage` object at each step, so later events carry it. At the final step (purchase), it's cleared so the next journey starts clean.
+The Next.js proxy (formerly middleware) can look at the first request's query string. If it has campaign parameters, save them in a short-lived cookie. On the client, tracking data such as the source page URL is merged into a `localStorage` object at each step, so later events carry it. At the final step (purchase), clear it so the next journey starts clean.
 
 ### 3. Server-side conversions
 
-The browser doesn't call Meta directly for CAPI. It sends the event to our own Route Handler with `navigator.sendBeacon`, which the browser delivers **even if the page is navigating away**, falling back to `fetch`. The server then:
+The browser doesn't call Meta directly for CAPI. It sends the event to your own Route Handler with `navigator.sendBeacon`, which the browser delivers **even if the page is navigating away**, falling back to `fetch`. The server then:
 
 - reads the client IP from `x-forwarded-for` and the user agent from headers
 - reads the `_fbp` and `_fbc` cookies
@@ -66,10 +66,10 @@ export function metaEvent(event, { eventId, user = {}, customData = {} } = {}) {
   const body = JSON.stringify({ event, eventId, user, customData });
 
   if (navigator.sendBeacon) {
-    navigator.sendBeacon("/api/meta", new Blob([body], { type: "application/json" }));
+    navigator.sendBeacon("/api/track", new Blob([body], { type: "application/json" }));
     return;
   }
-  fetch("/api/meta", { method: "POST", headers: { "Content-Type": "application/json" }, body });
+  fetch("/api/track", { method: "POST", headers: { "Content-Type": "application/json" }, body });
 }
 ```
 
@@ -116,7 +116,7 @@ export async function trackMetaEvent({ event, eventId, user = {}, customData = {
 ## Production considerations
 
 - **Consent.** Check your consent rules (and India's DPDP Act) before sending user data to ad platforms, hashed or not.
-- **Validate the Route Handler input.** `/api/meta` is public: allowlist event names and limit payload size, or anyone can send fake conversions.
+- **Validate the Route Handler input.** A tracking route is public: allowlist event names and limit payload size, or anyone can send fake conversions.
 - **Use Meta's test event code** in a staging setup instead of turning tracking off completely, so the integration is tested before production.
 - **Don't log payloads.** Even hashed identifiers are personal data.
 
