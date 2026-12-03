@@ -374,7 +374,7 @@ export const ARTICLES: Article[] = [
     slug: "porting-vite-pwa-to-nextjs-16",
     title: "Porting a Vite React PWA to Next.js 16: What Changed",
     summary:
-      "Rebuilding a ~370-file partner PWA on the App Router: an allowlisted BFF proxy, server-side login, data loading by kind and a scan of the old code that set the migration order.",
+      "Moving a Vite React PWA to the App Router: an allowlisted BFF proxy, server-side login, data loading by kind and a scan of the old code that sets the migration order.",
     category: "Next.js",
     tags: ["Next.js", "Migration", "BFF", "Auth.js"],
     publicationStatus: "published",
@@ -391,9 +391,9 @@ export const ARTICLES: Article[] = [
   }),
   article({
     slug: "security-reviewing-my-nextjs-app",
-    title: "I Security-Reviewed My Own Next.js App: What I Found",
+    title: "Security-Reviewing a Next.js App Router App: What to Look For",
     summary:
-      "Fourteen findings from reviewing an App Router app: a built-in Auth.js route that let users edit their session, tokens in logs, Host-header redirects, and turning it into a checklist.",
+      "Common issues a security review of an App Router app turns up: a built-in Auth.js route that lets users edit their session, tokens in logs, Host-header redirects, and turning it all into a checklist.",
     category: "Architecture",
     tags: ["Security", "Next.js", "Auth.js", "Code Review"],
     publicationStatus: "published",
@@ -471,7 +471,7 @@ export const ARTICLES: Article[] = [
   }),
   article({
     slug: "grpc-from-nextjs-route-handlers",
-    title: "gRPC from Next.js Route Handlers, and How a Dynamic Path Put .env in My Standalone Build",
+    title: "gRPC from Next.js Route Handlers, and How a Dynamic Path Can Put .env in Your Standalone Build",
     summary:
       "Calling a gRPC service from a Route Handler with grpc-js and proto-loader, why a fully dynamic proto path made Next.js trace the whole project, and the outputFileTracingIncludes fix.",
     category: "Next.js",

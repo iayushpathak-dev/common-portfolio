@@ -127,7 +127,7 @@ export const FAQ: FaqEntry[] = [
     question: "What is the BFF layer you built?",
     variants: ["Backend for frontend?", "Why did you build a BFF?", "How does your API layer work?"],
     answer:
-      "A Backend-for-Frontend in Next.js Route Handlers. The browser calls one /api/service route with a service name. A map of 200+ entries resolves it to the backend URL and the right headers. It filters legacy responses down to what the UI uses, adds per-corporate UI config, wraps third-party APIs (geocoding, reCAPTCHA, face scan, uploads) in our own response format, and turns website events into gRPC calls.",
+      "A Backend-for-Frontend in Next.js Route Handlers. The browser asks for data by name and the server decides which backend to call and which credentials to add, so no backend URLs or keys reach the browser. It trims older responses down to what the UI uses, adds per-partner UI config, wraps third-party APIs in our own response format, and turns website events into gRPC calls.",
     href: "/projects/backend-for-frontend",
     tags: ["BFF", "Architecture", "gRPC"],
   },
@@ -136,7 +136,7 @@ export const FAQ: FaqEntry[] = [
     question: "Have you worked with gRPC?",
     variants: ["gRPC experience?", "Where did you use gRPC?"],
     answer:
-      "Yes. In the website's BFF, /api/grpc-service turns website events into calls to the event service (GeneralEvent.SendGeneralEvent). The event data goes into a protobuf Any field, the client is created from the .proto file at runtime, and the proto files ship with the standalone build.",
+      "Yes. In the website's BFF, website events arrive as plain JSON and the server sends them on to an event service over gRPC, so the browser never deals with protobuf. I also wrote about calling gRPC from Next.js Route Handlers and a build gotcha to avoid.",
     href: "/projects/backend-for-frontend",
     tags: ["gRPC"],
   },
@@ -154,7 +154,7 @@ export const FAQ: FaqEntry[] = [
     question: "How do you use Server Components and Server Actions?",
     variants: ["When do you use Server Actions?", "App Router data fetching approach"],
     answer:
-      "In Partner Studio I use three rules: data needed when a page opens comes from Server Components calling the backend directly. Every write is a Server Action that checks the session, validates inputs and returns { ok, message }. And only reads after the page opens (load more, search, filters) go through TanStack Query and the BFF.",
+      "In Partner Studio I use three rules: data needed when a page opens comes from Server Components. Every write is a Server Action that checks the session and validates inputs. And only reads after the page opens (load more, search, filters) go through TanStack Query and the BFF.",
     href: "/projects/fitpass-corporate-pwa",
     tags: ["Next.js", "Server Actions"],
   },
@@ -163,7 +163,7 @@ export const FAQ: FaqEntry[] = [
     question: "How do you handle authentication and security in your apps?",
     variants: ["How do you keep your apps secure?", "Auth approach?"],
     answer:
-      "In Partner Studio, login happens only on the server with Auth.js: the backend token stays in an encrypted httpOnly cookie. proxy.js checks the session on every route, partner URLs must match the user's own partner, the BFF only runs allowlisted services with allowlisted params, and secrets live only in server-only files. I also keep a written security review with severity and owner for each issue.",
+      "In Partner Studio, login happens only on the server with Auth.js and the session lives in an encrypted httpOnly cookie. Every route and Server Action checks the session, users can only reach their own partner's pages, the BFF only runs allowlisted services, and secrets live only on the server.",
     href: "/projects/fitpass-corporate-pwa",
     tags: ["Security", "Auth"],
   },
@@ -208,7 +208,7 @@ export const FAQ: FaqEntry[] = [
     question: "How does the liveness verification work?",
     variants: ["How does face verification work?", "QR attendance?", "Liveness check"],
     answer:
-      "The browser grades every camera frame with TensorFlow Face Landmarks and MediaPipe for alignment, eyes, light and blur, captures the sharpest frame after 3 clear frames, and only then sends it to the Luxand photo liveness API, which gives the final verdict. QR check-in and bookings ask for the face check when the backend requires it, and the original request is replayed automatically after it passes.",
+      "The browser grades camera frames with TensorFlow Face Landmarks and MediaPipe for alignment, eyes, light and blur, captures the sharpest of several clear frames, and only then sends it to a third-party anti-spoofing API, which gives the final verdict. QR check-in and bookings ask for the face check when it is needed, and the user's original action is completed automatically after it passes.",
     href: "/projects/liveness-verification",
     tags: ["Computer Vision", "Liveness"],
   },
@@ -217,7 +217,7 @@ export const FAQ: FaqEntry[] = [
     question: "What is FitFeast and how did you use Agora?",
     variants: ["Agora integration?", "Dietitian chat and calls", "Tell me about FitFeast"],
     answer:
-      "FitFeast is FITPASS's nutrition coaching inside a WebView: meal logging and food search plus a chat app with the user's dietitian. I built the chat on Agora Chat (token renewal, history paging, rich cards, media through S3 presigned uploads, presence) and voice/video calls on Agora RTC, with scheduled calls, call history and ratings.",
+      "FitFeast is FITPASS's nutrition coaching inside a WebView: meal logging and food search plus a chat app with the user's dietitian. I built the chat on Agora Chat (token renewal, history paging, rich cards, media uploads, presence) and voice/video calls on Agora RTC, with scheduled calls, call history and ratings.",
     href: "/projects/fitfeast-webview",
     tags: ["Agora", "Real-time"],
   },
@@ -226,7 +226,7 @@ export const FAQ: FaqEntry[] = [
     question: "What is the ABHA integration?",
     variants: ["ABDM integration?", "Government health ID?", "What is ABHA?"],
     answer:
-      "ABHA is India's 14-digit government health ID under the Ayushman Bharat Digital Mission. I built the web flow inside the FITPASS app where users create it: Aadhaar OTP, mobile verification, choosing an ABHA address and viewing the ABHA card. Every call goes through our proxy as an encrypted payload. The browser never calls ABDM directly.",
+      "ABHA is India's 14-digit government health ID under the Ayushman Bharat Digital Mission. I built the web flow inside the FITPASS app where users create it: Aadhaar OTP, mobile verification, choosing an ABHA address and viewing the ABHA card. Every call goes through our own server. The browser never calls ABDM directly.",
     href: "/projects/abdm-abha-integration",
     tags: ["Government integration"],
   },
@@ -235,7 +235,7 @@ export const FAQ: FaqEntry[] = [
     question: "Have you built web pages that run inside native apps?",
     variants: ["WebView experience?", "Have you built pages for mobile apps?"],
     answer:
-      "Yes. About 30 screens of the FITPASS iOS and Android apps are served from the web under /app/*, so they change without an app release. The app passes safe area, header and light/dark theme in the URL and the pages adapt. Partner Studio, FitFeast and the ABHA flow also run inside WebViews.",
+      "Yes. About 30 screens of the FITPASS iOS and Android apps are served from the web, so they change without an app release. The app tells each page its safe area, header and light/dark theme and the pages adapt. Partner Studio, FitFeast and the ABHA flow also run inside WebViews.",
     href: "/projects/native-app-webview-integration",
     tags: ["WebView", "Mobile"],
   },
@@ -262,7 +262,7 @@ export const FAQ: FaqEntry[] = [
     question: "How do you handle analytics and tracking?",
     variants: ["How do you track user events?", "GA4 / Meta Pixel experience?"],
     answer:
-      "On fitpass.co.in one tracking helper sends each event to GA4, Meta Pixel and Segment, keeps campaign attribution (UTM and gclid, captured in the request proxy) across the funnel, and sends server-side Meta Conversions API events with hashed user data.",
+      "On fitpass.co.in one tracking helper sends each event to GA4, Meta Pixel and Segment, keeps campaign attribution (UTM and gclid) across the funnel, and sends server-side Meta Conversions API events with hashed user data.",
     href: "/projects/fitpass-website-rendering",
     tags: ["Analytics"],
   },
@@ -271,7 +271,7 @@ export const FAQ: FaqEntry[] = [
     question: "How are your apps deployed?",
     variants: ["Docker experience?", "How do you deploy?"],
     answer:
-      "fitpass.co.in runs as a Next.js standalone build in Docker behind nginx and supervisor on Kubernetes, with a health check that holds nginx until Next.js is ready. Partner Studio has a multi-stage Docker image running as a non-root user and a health endpoint for Kubernetes probes that doesn't call the backend.",
+      "I containerised fitpass.co.in as a standalone Next.js build in Docker. Partner Studio has a multi-stage Docker image that runs as a non-root user, with one image for every environment.",
     href: "/projects/fitpass-website-rendering",
     tags: ["DevOps"],
   },
@@ -316,7 +316,7 @@ export const FAQ: FaqEntry[] = [
     question: "Do you use TypeScript?",
     variants: ["TypeScript experience?", "JS or TS?"],
     answer:
-      "Yes. TypeScript is part of my core stack, and this portfolio is written in TypeScript. Some work projects are in JavaScript by team choice. Partner Studio's new version is JavaScript-only for now, with TypeScript planned to come back file by file.",
+      "Yes. TypeScript is part of my core stack, and this portfolio is written in TypeScript. Some work projects are in JavaScript by team choice.",
     href: "/resume",
     tags: ["TypeScript"],
   },

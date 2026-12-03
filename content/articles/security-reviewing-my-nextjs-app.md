@@ -1,8 +1,8 @@
 ## Introduction
 
-Halfway through rebuilding a partner app on Next.js 16, I stopped adding features and reviewed the security of what we had: login, the API proxy, Server Actions, cookies, logs and dependencies. I wrote every finding into a document with a severity, an owner (frontend, backend or DevOps) and a fix, plus a checklist for new code.
+A good habit when building a Next.js App Router app is to stop adding features at some point and review its security as a whole: login, API routes, Server Actions, cookies, logs and dependencies. Write every finding down with a severity, an owner (frontend, backend or DevOps) and a fix, plus a checklist for new code.
 
-The review found 14 issues. None of them were exotic. Most came from defaults, from temporary debug code, or from assuming another layer would handle something. This article covers the kinds of issues it found and how to look for them in your own app.
+The issues such a review finds are rarely exotic. Most come from defaults, from temporary debug code, or from assuming another layer will handle something. This article covers the kinds of issues to look for and how to find them in your own app.
 
 ## Problem statement
 
@@ -32,51 +32,51 @@ It's easy to secure the endpoint you wrote and miss the ones that came with the 
 
 ### 1. A built-in route that lets users edit their own session
 
-Auth.js exposes `GET` and `POST /api/auth/session`. With a JWT session and a `jwt` callback that merges `trigger === "update"` data into the token, any logged-in user can fetch a CSRF token and POST new values for their own session. If the server later trusts those fields (a corporate id, a mobile number) to build backend headers, the user can change who they appear to be.
+Auth.js exposes `GET` and `POST /api/auth/session`. With a JWT session and a `jwt` callback that merges `trigger === "update"` data into the token, any logged-in user can fetch a CSRF token and POST new values for their own session. If the server later trusts those fields to build backend requests, the user can change who they appear to be.
 
-**Fix:** close the endpoint (we return 404 for both methods, since nothing in the app needs it: `auth()` and `unstable_update` run on the server), and only accept a fixed allowlist of fields in the `jwt` update merge.
+**Fix:** if nothing in the app needs the endpoint (`auth()` and `unstable_update` run on the server), close it, and only accept a fixed allowlist of fields in the `jwt` update merge.
 
 ### 2. Temporary logs that print tokens
 
-A "log the full auth response until we confirm its shape" line printed tokens and personal data to production logs. Debug logging in the API layer printed request headers.
+A "log the full response until we confirm its shape" line is easy to forget, and it can print tokens and personal data to production logs. Debug logging that prints request headers does the same.
 
 **Fix:** wrap debug logging in a single dev-only flag. In production, log the service name, status and code, never bodies or headers.
 
 ### 3. Backend responses in the browser console
 
-Same issue on the client: `console.log(response)` in a coupon flow.
+The same issue on the client: a stray `console.log(response)`.
 
 **Fix:** remove it, or strip `console.*` from production builds (`esbuild.drop` in Vite, `compiler.removeConsole` in Next.js).
 
 ### 4. Ids the backend must check
 
-The frontend takes the user from the session, but a cart, booking or order id still comes from the client. Only the backend can check that the id belongs to that user.
+The frontend can take the user from the session, but a cart, booking or order id still comes from the client. Only the backend can check that the id belongs to that user.
 
 **Fix (backend):** check ownership for every API that takes an id. Answer 403 or 404 otherwise.
 
 ### 5. Redirect URLs built from the Host header
 
-When the site's own URL wasn't configured, a payment `redirect_url` fell back to the request's `Host` header, which the client controls.
+If the site's own URL isn't configured, helpers often fall back to the request's `Host` header, which the client controls.
 
-**Fix:** always set the site URL in production, make the helper throw when it's missing, and have nginx pass only the real host.
+**Fix:** always set the site URL in production, make the helper throw when it's missing, and have the reverse proxy pass only the real host.
 
 ### 6. Login links, CSRF and session lifetime
 
-The partner apps open ours with a signed token in the URL. URLs end up in logs and browser history, and a forged link could log a victim in as the attacker. The session also lasted 30 days regardless of the backend token's expiry.
+Apps opened from another app often log users in with a signed token in the URL. URLs end up in logs and browser history, and a forged link could log a victim in as the attacker. Sessions can also outlive the backend token they wrap.
 
-**Fix:** short-lived, single-use tokens (backend). `redirect_url` limited to same-site paths (`/...`, never `//...`). Session `maxAge` tied to the backend token's `exp`.
+**Fix:** short-lived, single-use tokens. Redirects limited to same-site paths (`/...`, never `//...`). Session `maxAge` tied to the backend token's expiry.
 
 ### 7. The usual hardening
 
-No security headers yet (CSP with `frame-ancestors`, `nosniff`, `Referrer-Policy`, HSTS). A cookie `secure` flag that depended on the `Origin` header. Uploads checked by extension only. An error page that showed any text from the URL. A dependency with known advisories.
+Security headers (CSP with `frame-ancestors`, `nosniff`, `Referrer-Policy`, HSTS), cookie flags that don't depend on request headers, uploads checked by content and not only by extension, error pages that never echo text from the URL, and dependencies without known advisories.
 
-### What was already right
+### What good looks like
 
 - The browser never calls the backend directly.
 - Keys and tokens live only in `server-only` files and non-public env vars.
-- The API proxy only runs allowlisted services, with allowlisted params.
-- Every Server Action checks the session and validates ids as numbers or short strings.
-- Sensitive ids (cart, invoice, order) travel in httpOnly cookies, not URLs.
+- Any API proxy only runs allowlisted services, with allowlisted params.
+- Every Server Action checks the session and validates its inputs.
+- Sensitive ids travel in httpOnly cookies, not URLs.
 - Backend HTML is sanitized before `dangerouslySetInnerHTML`.
 
 ## Code example
@@ -106,7 +106,7 @@ export function scalar(value, { max = 64 } = {}) {
 
 ## Production considerations
 
-- **Write the review down.** A table with issue, severity and owner is easier to act on than a chat thread, and the backend and DevOps items need tickets.
+- **Write the review down.** A table with issue, severity and owner is easier to act on than a chat thread.
 - **Re-review after big changes.** Adding a new action, cookie, log or backend call should start with the checklist.
 - **Run `npm audit --omit=dev`** before every release.
 

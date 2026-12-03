@@ -6,10 +6,10 @@ export const claudeCodeWorkflow: Project = {
   contentType: "project",
   title: "Claude Code Engineering Workflow",
   summary:
-    "How I build production features with Claude Code: a living CLAUDE.md that holds every project rule and decision, plan-first ports, server-side verification against mock backends, AI-assisted security reviews and code-mapping docs. Used to rebuild the FITPASS Partner Studio on Next.js 16 and to build this portfolio.",
+    "How I build features with Claude Code: a living CLAUDE.md that holds every project rule and decision, plan-first ports, server-side verification against mock backends, AI-assisted reviews and code-mapping docs. Used to build this portfolio and on a large Next.js 16 rebuild.",
   publicationStatus: "published",
   evidence: "Hands-on Implementation",
-  organization: "FITPASS and personal projects",
+  organization: "Personal and professional projects",
   period: "2026",
   categories: ["AI", "Architecture"],
   tags: ["Claude Code", "AI-assisted Engineering", "CLAUDE.md", "Code review", "CI"],
@@ -20,19 +20,19 @@ export const claudeCodeWorkflow: Project = {
     problem:
       "AI coding agents are fast but forgetful: every session starts without the project's history, they reach for outdated framework APIs, and their changes can look right while quietly breaking behaviour. I wanted the speed without lowering the quality bar of production code.",
     challenge: `- Keep months of decisions (security model, API rules, UI rules, things the team agreed) available to the agent in every session.
-- Port a large app (the FITPASS Partner Studio, from a React SPA to Next.js 16) screen by screen without losing behaviour.
+- Port a large app from a React SPA to Next.js 16 screen by screen without losing behaviour.
 - Verify work that a unit test can't easily cover: auth cookies, Server Actions, backend contracts.`,
     contribution: `**1. A living CLAUDE.md as the project's memory**
 
-- On the Partner Studio rewrite, \`CLAUDE.md\` grew to ~350 lines covering architecture, auth, the API security model, data-loading rules, per-page notes, shared components, WebView UI rules, fonts, colours and the folder layout.
+- On a large rewrite, \`CLAUDE.md\` grew to cover architecture, auth, data-loading rules, per-page notes, shared components, UI rules and the folder layout.
 - Rules are dated and owned: "user's rule, 2026-11-20", "decided with the user, 2026-11-03". The agent knows what is a team decision and when it was made, so it doesn't undo it.
 - Code stays clean: a project rule moves all explanations out of code comments and into \`CLAUDE.md\`, so the code is short and the reasoning lives in one searchable place.
-- Open questions for the backend team are kept in a list at the end, so nothing the agent was unsure about is silently guessed.
+- Open questions are kept in a list at the end, so nothing the agent was unsure about is silently guessed.
 - \`AGENTS.md\` points the agent at the installed framework docs (\`node_modules/next/dist/docs/\`), because Next.js 16 changed APIs that models remember differently.
 
 **2. Plan first, then port**
 
-- Before porting a screen, the agent writes down how the old version worked and what changes (for example, \`docs/react-query.md\` decides which data uses Server Components, Server Actions or React Query).
+- Before porting a screen, the agent writes down how the old version worked and what changes (for example, which data uses Server Components, Server Actions or React Query).
 - Each port records what was **not** ported and why, so nothing is lost by accident.
 
 **3. Verification the agent runs itself**
@@ -43,12 +43,12 @@ export const claudeCodeWorkflow: Project = {
 
 **4. AI-assisted reviews and docs**
 
-- Security review: a written review of auth, the BFF, Server Actions, cookies and logging, with severity, owner and fix for each issue, plus a checklist for new code. Read before adding any action, cookie or backend call.
-- Code maps: for the Agora integration, a doc traces every SDK call and where each key and token comes from (prop → state → env → backend API). It turned token bugs into lookups.
+- Review checklists: a checklist for new code (auth, Server Actions, cookies, logging) that is read before adding any action, cookie or backend call.
+- Code maps: for complex third-party SDK integrations, a doc traces where each SDK call gets its config from. It turned token bugs into lookups.
 
 **5. Grounded content**
 
-- This portfolio's case studies were written by an agent that **read the real codebases** and recorded only what the code shows. Claims it couldn't confirm (for example a Lighthouse score) were measured or removed, not guessed.`,
+- Every claim in this portfolio's case studies is either measured or removed. Numbers like the Lighthouse scores were measured, not guessed.`,
     architecture: `\`\`\`text
 CLAUDE.md / AGENTS.md  ── rules, decisions (dated), architecture, open questions
         │ read every session
@@ -71,7 +71,7 @@ Human review of the diff ──► commit ──► CI on PR
 - Agent speed vs review time: the agent writes faster than a human can review, so changes must stay small to keep review real.
 - Comments in CLAUDE.md instead of code: one place for reasoning, but a reader of a single file sees less context.`,
     limitations: null,
-    impact: "Used to rebuild the FITPASS Partner Studio on Next.js 16 (auth, BFF, Server Actions and the ported screens) and to build this portfolio with its RAG assistant.",
+    impact: "Used to build this portfolio with its RAG assistant, and on a large Next.js 16 rebuild (auth, BFF, Server Actions and ported screens).",
     lessons: "Most mistakes the agent made were caught by running something (build, curl, tests), not by reading the diff once.",
   },
   relatedArticles: ["article-engineering-with-claude-code"],
