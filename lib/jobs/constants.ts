@@ -3,8 +3,8 @@
 
 export const APPLICATION_STATUSES = ["saved", "applied", "interview", "offer", "rejected", "withdrawn"] as const
 export const COMPANY_STATUSES = ["to_contact", "contacted", "replied", "not_interested"] as const
-export const CITIES = ["Noida", "Gurugram", "Greater Noida", "Remote", "Other"] as const
-export const SOURCES = ["LinkedIn", "Naukri", "Adzuna", "Company site", "Referral", "Email", "Other"] as const
+export const CITIES = ["Noida", "Gurugram", "Greater Noida", "Hyderabad", "Remote", "Other"] as const
+export const SOURCES = ["LinkedIn", "Naukri", "Indeed", "Adzuna", "Company site", "Referral", "Email", "Other"] as const
 
 export type ApplicationStatus = (typeof APPLICATION_STATUSES)[number]
 export type CompanyStatus = (typeof COMPANY_STATUSES)[number]
