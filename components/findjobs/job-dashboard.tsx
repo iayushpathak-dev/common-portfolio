@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react"
 
+import { AgentsPanel } from "@/components/findjobs/agents-panel"
 import { ApplicationsPanel } from "@/components/findjobs/applications-panel"
 import { CompaniesPanel } from "@/components/findjobs/companies-panel"
 import { PrepPanel } from "@/components/findjobs/prep-panel"
@@ -24,6 +25,7 @@ export type DashboardData = {
 
 const TABS = [
   { id: "overview", label: "Overview" },
+  { id: "agents", label: "Agents" },
   { id: "applications", label: "Applications" },
   { id: "search", label: "Find jobs" },
   { id: "companies", label: "Companies" },
@@ -137,6 +139,7 @@ export function JobDashboard() {
       )}
 
       {tab === "overview" && <Overview data={data} onOpen={setTab} />}
+      {tab === "agents" && <AgentsPanel call={call} />}
       {tab === "applications" && <ApplicationsPanel applications={data.applications} save={save} busy={busy} />}
       {tab === "search" && (
         <SearchPanel
