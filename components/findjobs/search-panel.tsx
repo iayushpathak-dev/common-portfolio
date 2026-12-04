@@ -7,7 +7,7 @@ import type { Call } from "@/components/findjobs/use-admin-api"
 import { Button } from "@/components/ui/button"
 import type { JobResult } from "@/lib/jobs/search"
 
-const CITY_CHIPS = ["Noida", "Gurugram", "Greater Noida"]
+const CITY_CHIPS = ["Noida", "Gurugram", "Greater Noida", "Hyderabad"]
 
 type Results = { results: JobResult[]; total: number; page: number }
 
