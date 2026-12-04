@@ -10,7 +10,11 @@ import { WORKSPACES, type WorkspaceId } from "@/lib/ops/workspaces"
 // Live strip with all three pipelines: which one is running right now, and which agent.
 // Refreshes every 30 seconds while the page is open.
 
-const NAMES: Record<WorkspaceId, string> = { growth: "YouTube", skill: "Portfolio", jobs: "Jobs" }
+const NAMES: Record<WorkspaceId, string> = {
+  growth: "YouTube",
+  skill: "Portfolio",
+  jobs: "Jobs",
+}
 const STALE_MS = 90 * 60 * 1000
 
 export function isStale(run: Run, now = Date.now()) {

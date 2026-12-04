@@ -106,7 +106,11 @@ export function getLoginRateLimiter(): RateLimiter {
   if (limiter) return limiter
   const redis = getRedis()
   if (redis) {
-    const ratelimit = new Ratelimit({ redis, limiter: Ratelimit.slidingWindow(5, "15 m"), prefix: "rl:ops-login" })
+    const ratelimit = new Ratelimit({
+      redis,
+      limiter: Ratelimit.slidingWindow(5, "15 m"),
+      prefix: "rl:ops-login",
+    })
     limiter = { kind: "redis", limit: (key) => ratelimit.limit(key) }
   } else {
     limiter = createMemoryRateLimiter(5, 15 * 60 * 1000)

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 
-import { applyIngest, checkAgainstConfig, emptyOpsData, ingestSchema } from "@/lib/ops/schema"
+import { actionSchema, applyAction, applyFeedbackStatus, applyIngest, checkAgainstConfig, emptyOpsData, ingestSchema } from "@/lib/ops/schema"
 import { WORKSPACES } from "@/lib/ops/workspaces"
 
 const video = (snapshots: unknown[], stage = "published") => ({
@@ -62,5 +62,25 @@ describe("merge keeps what is not sent", () => {
     const later = applyIngest(first, ingestSchema.parse({ data: { reports: [{ date: "2026-12-05" }] } }))
     expect(later.targets).toHaveLength(1)
     expect(later.agents).toHaveLength(1)
+  })
+})
+
+describe("dashboard yes/no and notes", () => {
+  it("records a decision, undoes it, and keeps notes with their status", () => {
+    const now = new Date("2026-12-04T13:00:00Z")
+    let inbox = applyAction({}, { action: "yes", taskId: "ep2" }, now)
+    expect(inbox.ep2.decision?.state).toBe("yes")
+    inbox = applyAction(inbox, { action: "undo", taskId: "ep2" }, now)
+    expect(inbox.ep2.decision).toBeUndefined()
+    inbox = applyAction(inbox, { action: "feedback", taskId: "ep2", text: "Funnier hook" }, now, () => "n1")
+    inbox = applyFeedbackStatus(inbox, [{ taskId: "ep2", feedbackId: "n1", status: "done" }])
+    expect(inbox.ep2.feedback).toEqual([{ id: "n1", at: now.toISOString(), text: "Funnier hook", status: "done", kind: "edit" }])
+    inbox = applyAction(inbox, { action: "research", taskId: "_dashboard", text: "Why did the Breakup Test get more comments?" }, now, () => "r1")
+    expect(inbox._dashboard.feedback[0]).toMatchObject({ id: "r1", kind: "research", status: "new" })
+  })
+
+  it("refuses an empty note and an unknown action", () => {
+    expect(actionSchema.safeParse({ action: "feedback", taskId: "ep2", text: "" }).success).toBe(false)
+    expect(actionSchema.safeParse({ action: "publish", taskId: "ep2" }).success).toBe(false)
   })
 })

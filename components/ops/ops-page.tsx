@@ -3,10 +3,10 @@
 import { useCallback, useEffect, useState } from "react"
 
 import { ApiError, useJobApi } from "@/components/findjobs/use-admin-api"
-import { OpsBoard } from "@/components/ops/ops-board"
+import { OpsBoard, type OpsView } from "@/components/ops/ops-board"
 import { RunStrip } from "@/components/ops/run-strip"
 import { Button } from "@/components/ui/button"
-import type { OpsData } from "@/lib/ops/schema"
+import type { Action } from "@/lib/ops/schema"
 import { WORKSPACES, type WorkspaceId } from "@/lib/ops/workspaces"
 
 // A full ops dashboard page (/growth, /skill-growth): one shared login, then the board.
@@ -14,7 +14,7 @@ import { WORKSPACES, type WorkspaceId } from "@/lib/ops/workspaces"
 export function OpsPage({ workspace }: { workspace: Exclude<WorkspaceId, "jobs"> }) {
   const config = WORKSPACES[workspace]
   const call = useJobApi()
-  const [data, setData] = useState<OpsData | null>(null)
+  const [data, setData] = useState<OpsView | null>(null)
   const [checked, setChecked] = useState(false)
   const [error, setError] = useState("")
   const [busy, setBusy] = useState(false)
@@ -22,7 +22,7 @@ export function OpsPage({ workspace }: { workspace: Exclude<WorkspaceId, "jobs">
   const load = useCallback(async () => {
     setBusy(true)
     try {
-      setData(await call<OpsData>(config.api))
+      setData(await call<OpsView>(config.api))
       setError("")
       return true
     } catch (err) {
@@ -44,6 +44,20 @@ export function OpsPage({ workspace }: { workspace: Exclude<WorkspaceId, "jobs">
     return () => clearInterval(timer)
   }, [load])
 
+  const onAction = useCallback(
+    async (action: Action) => {
+      try {
+        await call(`${config.api}/action`, { method: "POST", body: action })
+        await load()
+        return true
+      } catch (err) {
+        setError((err as Error).message)
+        return false
+      }
+    },
+    [call, config.api, load],
+  )
+
   async function logout() {
     await call("/api/ops/logout", { method: "POST" }).catch(() => {})
     setData(null)
@@ -58,7 +72,11 @@ export function OpsPage({ workspace }: { workspace: Exclude<WorkspaceId, "jobs">
         <div className="flex flex-col gap-1">
           <h1 className="text-xl font-semibold">{config.title}</h1>
           <p className="text-sm text-muted-foreground">{config.purpose}</p>
-          <p className="text-xs text-muted-foreground">{data.updatedAt ? `Last update by Claude: ${new Date(data.updatedAt).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })}` : "No update from Claude yet."}</p>
+          <p className="text-xs text-muted-foreground">
+            {data.updatedAt
+              ? `Last update by Claude: ${new Date(data.updatedAt).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })}`
+              : "No update from Claude yet."}
+          </p>
         </div>
         <div className="flex gap-2">
           <Button variant="outline" size="sm" onClick={() => load()} disabled={busy}>
@@ -75,12 +93,22 @@ export function OpsPage({ workspace }: { workspace: Exclude<WorkspaceId, "jobs">
           {error}
         </p>
       )}
-      <OpsBoard config={config} data={data} />
+      <OpsBoard config={config} data={data} onAction={onAction} />
     </main>
   )
 }
 
-function LoginForm({ title, call, onDone, error: loadError }: { title: string; call: ReturnType<typeof useJobApi>; onDone: () => Promise<boolean>; error: string }) {
+function LoginForm({
+  title,
+  call,
+  onDone,
+  error: loadError,
+}: {
+  title: string
+  call: ReturnType<typeof useJobApi>
+  onDone: () => Promise<boolean>
+  error: string
+}) {
   const [username, setUsername] = useState("")
   const [password, setPassword] = useState("")
   const [error, setError] = useState("")
@@ -97,7 +125,10 @@ function LoginForm({ title, call, onDone, error: loadError }: { title: string; c
           setBusy(true)
           setError("")
           try {
-            await call("/api/ops/login", { method: "POST", body: { username, password } })
+            await call("/api/ops/login", {
+              method: "POST",
+              body: { username, password },
+            })
             setPassword("")
             await onDone()
           } catch (err) {
@@ -107,8 +138,25 @@ function LoginForm({ title, call, onDone, error: loadError }: { title: string; c
           }
         }}
       >
-        <input value={username} onChange={(e) => setUsername(e.target.value)} className="rounded-md border bg-background px-3 py-2 text-base" placeholder="Username" autoComplete="username" aria-label="Username" required />
-        <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} className="rounded-md border bg-background px-3 py-2 text-base" placeholder="Password" autoComplete="current-password" aria-label="Password" required />
+        <input
+          value={username}
+          onChange={(e) => setUsername(e.target.value)}
+          className="rounded-md border bg-background px-3 py-2 text-base"
+          placeholder="Username"
+          autoComplete="username"
+          aria-label="Username"
+          required
+        />
+        <input
+          type="password"
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+          className="rounded-md border bg-background px-3 py-2 text-base"
+          placeholder="Password"
+          autoComplete="current-password"
+          aria-label="Password"
+          required
+        />
         <Button type="submit" disabled={busy || !username || !password}>
           {busy ? "Logging in…" : "Log in"}
         </Button>
