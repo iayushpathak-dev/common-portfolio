@@ -1,6 +1,7 @@
 import "server-only"
 
-import { isIngestRequest } from "@/lib/ops/auth"
+import { isIngestRequest, isOpsSession } from "@/lib/ops/auth"
+import { isJobSession } from "@/lib/jobs/auth"
 import { applyIngest, checkAgainstConfig, ingestSchema } from "@/lib/ops/schema"
 import { getOpsStore } from "@/lib/ops/store"
 import { WORKSPACES, type WorkspaceId } from "@/lib/ops/workspaces"
@@ -40,4 +41,18 @@ export async function ingestOps(req: Request, id: WorkspaceId) {
   const next = applyIngest(await store.load(), parsed.data)
   await store.save(next)
   return Response.json({ ok: true, updatedAt: next.updatedAt, tasks: next.tasks.length, reports: next.reports.length }, { headers: NO_CACHE })
+}
+
+/** Whether each of the three pipelines is running now. Readable with either dashboard login. */
+export async function readStatus(req: Request) {
+  if (!isOpsSession(req) && !isJobSession(req) && !isIngestRequest(req)) return Response.json({ error: "Unauthorized" }, { status: 401 })
+  const ids = Object.keys(WORKSPACES) as WorkspaceId[]
+  const runs = await Promise.all(
+    ids.map(async (id) => {
+      const store = getOpsStore(id)
+      const data = store ? await store.load() : null
+      return { id, run: data?.run ?? { state: "idle", activity: "" } }
+    }),
+  )
+  return Response.json({ runs }, { headers: NO_CACHE })
 }

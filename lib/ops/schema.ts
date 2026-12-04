@@ -74,8 +74,23 @@ export const targetSchema = z.object({
   deadline: text(40).default(""),
 })
 
+/** Is this pipeline running right now, and where. Claude sets it when a run starts, moves, and ends. */
+export const runSchema = z.object({
+  state: z.enum(["running", "idle", "failed"]).default("idle"),
+  /** Which box of the workspace's flow is working now (0 = first). */
+  flowIndex: z.number().int().min(0).max(20).optional(),
+  activity: text(300).default(""),
+  taskId: id.optional(),
+  startedAt: z.string().max(40).optional(),
+  updatedAt: z.string().max(40).optional(),
+  lastResult: text(300).optional(),
+})
+
+export const idleRun = (): z.infer<typeof runSchema> => ({ state: "idle", activity: "" })
+
 export const opsDataSchema = z.object({
   updatedAt: z.string().max(40).default(""),
+  run: runSchema.default(idleRun),
   agents: z.array(agentSchema).max(20).default([]),
   tasks: z.array(taskSchema).max(1000).default([]),
   reports: z.array(reportSchema).max(400).default([]),
@@ -85,7 +100,16 @@ export const opsDataSchema = z.object({
 /** "merge" upserts agents and tasks by id and reports by date; "replace" overwrites everything. */
 export const ingestSchema = z.object({
   mode: z.enum(["merge", "replace"]).default("merge"),
-  data: opsDataSchema.partial(),
+  // Plain optional fields (no defaults), so a merge that leaves a field out keeps what is stored.
+  data: z
+    .object({
+      run: runSchema.optional(),
+      agents: z.array(agentSchema).max(20).optional(),
+      tasks: z.array(taskSchema).max(1000).optional(),
+      reports: z.array(reportSchema).max(400).optional(),
+      targets: z.array(targetSchema).max(20).optional(),
+    })
+    .default({}),
   removeTaskIds: z.array(id).max(200).default([]),
 })
 
@@ -94,11 +118,12 @@ export type Step = z.infer<typeof stepSchema>
 export type Task = z.infer<typeof taskSchema>
 export type Snapshot = z.infer<typeof snapshotSchema>
 export type Report = z.infer<typeof reportSchema>
+export type Run = z.infer<typeof runSchema>
 export type Target = z.infer<typeof targetSchema>
 export type OpsData = z.infer<typeof opsDataSchema>
 export type Ingest = z.infer<typeof ingestSchema>
 
-export const emptyOpsData = (): OpsData => ({ updatedAt: "", agents: [], tasks: [], reports: [], targets: [] })
+export const emptyOpsData = (): OpsData => ({ updatedAt: "", run: idleRun(), agents: [], tasks: [], reports: [], targets: [] })
 
 /** Ids that don't exist in this workspace (wrong stage, kind, category or metric). */
 export function checkAgainstConfig(data: Ingest["data"], config: WorkspaceConfig): string[] {
@@ -114,6 +139,7 @@ export function checkAgainstConfig(data: Ingest["data"], config: WorkspaceConfig
     for (const s of t.steps) if (!categories.has(s.category)) errors.push(`${t.id}: unknown category "${s.category}"`)
     for (const snap of t.snapshots) for (const k of Object.keys(snap.values)) if (!metrics.has(k)) errors.push(`${t.id}: unknown metric "${k}"`)
   }
+  if (data.run?.flowIndex !== undefined && data.run.flowIndex >= config.flow.length) errors.push(`run: flowIndex ${data.run.flowIndex} is past the pipeline`)
   for (const r of data.reports ?? []) for (const k of Object.keys(r.metrics)) if (!reportMetrics.has(k)) errors.push(`report ${r.date}: unknown metric "${k}"`)
   return errors.slice(0, 20)
 }
@@ -142,9 +168,13 @@ export function applyIngest(current: OpsData, ingest: Ingest, now = new Date()):
   const incoming = ingest.data
   const next: OpsData =
     ingest.mode === "replace"
-      ? { ...emptyOpsData(), ...incoming }
+      ? {
+          ...emptyOpsData(),
+          ...Object.fromEntries(Object.entries(incoming).filter(([, v]) => v !== undefined)),
+        }
       : {
           updatedAt: current.updatedAt,
+          run: incoming.run ?? current.run,
           agents: upsert(current.agents, incoming.agents, (a) => a.id),
           tasks: mergeTasks(current.tasks, incoming.tasks),
           reports: upsert(current.reports, incoming.reports, (r) => r.date),
@@ -154,5 +184,6 @@ export function applyIngest(current: OpsData, ingest: Ingest, now = new Date()):
   next.tasks = next.tasks.filter((t) => !removed.has(t.id))
   next.reports = [...next.reports].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 400)
   next.updatedAt = now.toISOString()
+  if (incoming.run) next.run = { ...next.run, updatedAt: now.toISOString() }
   return next
 }

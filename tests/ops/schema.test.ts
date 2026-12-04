@@ -41,3 +41,26 @@ describe("ops ingest", () => {
     for (const w of Object.values(WORKSPACES)) expect(w.stages.filter((s) => s.tone === "waiting")).toHaveLength(1)
   })
 })
+
+describe("pipeline run state", () => {
+  it("keeps the run when an ingest doesn't mention it, and stamps it when it does", () => {
+    const started = applyIngest(emptyOpsData(), ingestSchema.parse({ data: { run: { state: "running", flowIndex: 0, activity: "Testing Ep 2" } } }), new Date("2026-12-04T12:00:00Z"))
+    expect(started.run).toMatchObject({ state: "running", flowIndex: 0, updatedAt: "2026-12-04T12:00:00.000Z" })
+    const later = applyIngest(started, ingestSchema.parse({ data: { reports: [{ date: "2026-12-04" }] } }))
+    expect(later.run.state).toBe("running")
+  })
+
+  it("refuses a flow position past the pipeline", () => {
+    const bad = ingestSchema.parse({ data: { run: { state: "running", flowIndex: 9 } } })
+    expect(checkAgainstConfig(bad.data, WORKSPACES.growth)[0]).toContain("flowIndex")
+  })
+})
+
+describe("merge keeps what is not sent", () => {
+  it("does not wipe targets or agents when an ingest only sends a report", () => {
+    const first = applyIngest(emptyOpsData(), ingestSchema.parse({ data: { targets: [{ label: "Views", target: "5,000" }], agents: [{ id: "lab", name: "Lab" }] } }))
+    const later = applyIngest(first, ingestSchema.parse({ data: { reports: [{ date: "2026-12-05" }] } }))
+    expect(later.targets).toHaveLength(1)
+    expect(later.agents).toHaveLength(1)
+  })
+})

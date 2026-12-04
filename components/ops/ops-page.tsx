@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react"
 
 import { ApiError, useJobApi } from "@/components/findjobs/use-admin-api"
 import { OpsBoard } from "@/components/ops/ops-board"
+import { RunStrip } from "@/components/ops/run-strip"
 import { Button } from "@/components/ui/button"
 import type { OpsData } from "@/lib/ops/schema"
 import { WORKSPACES, type WorkspaceId } from "@/lib/ops/workspaces"
@@ -38,6 +39,9 @@ export function OpsPage({ workspace }: { workspace: Exclude<WorkspaceId, "jobs">
     // Opens straight away when this browser is already logged in.
     // eslint-disable-next-line react-hooks/set-state-in-effect -- loading saved data once on mount is intended
     void load()
+    // Keep the board fresh while it is open, so a running pipeline moves on screen.
+    const timer = setInterval(() => void load(), 60_000)
+    return () => clearInterval(timer)
   }, [load])
 
   async function logout() {
@@ -65,6 +69,7 @@ export function OpsPage({ workspace }: { workspace: Exclude<WorkspaceId, "jobs">
           </Button>
         </div>
       </header>
+      <RunStrip call={call} current={workspace} />
       {error && (
         <p role="status" className="rounded-md border border-destructive p-3 text-sm text-destructive">
           {error}

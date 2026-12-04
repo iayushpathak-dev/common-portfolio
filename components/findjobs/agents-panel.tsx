@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react"
 
 import type { Call } from "@/components/findjobs/use-admin-api"
 import { OpsBoard } from "@/components/ops/ops-board"
+import { RunStrip } from "@/components/ops/run-strip"
 import type { OpsData } from "@/lib/ops/schema"
 import { WORKSPACES } from "@/lib/ops/workspaces"
 
@@ -26,12 +27,15 @@ export function AgentsPanel({ call }: { call: Call }) {
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- loading saved data once on mount is intended
     void load()
+    const timer = setInterval(() => void load(), 60_000)
+    return () => clearInterval(timer)
   }, [load])
 
   if (error) return <p className="rounded-md border border-destructive p-3 text-sm text-destructive">{error}</p>
   if (!data) return <p className="text-sm text-muted-foreground">Loading…</p>
   return (
     <div className="flex flex-col gap-3">
+      <RunStrip call={call} current="jobs" />
       <p className="text-sm text-muted-foreground">
         {config.purpose}{" "}
         {data.updatedAt && `Last update by Claude: ${new Date(data.updatedAt).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })}.`}
