@@ -58,6 +58,15 @@ export const taskSchema = z.object({
   publishAt: text(40).optional(),
   youtubeId: z.string().regex(/^[A-Za-z0-9_-]{6,20}$/).optional(),
   idea: text(1000).optional(),
+  plan: z
+    .object({
+      frame1: text(400).optional(),
+      test: text(1000).optional(),
+      hook: text(600).optional(),
+      reddit: text(600).optional(),
+      instagram: text(600).optional(),
+    })
+    .default({}),
   whatWasDone: text(2000).optional(),
   changes: text(2000).optional(),
   steps: z.array(stepSchema).max(30).default([]),

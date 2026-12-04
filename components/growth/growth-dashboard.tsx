@@ -404,6 +404,11 @@ function VideoCard({ task: t, names }: { task: Task; names: Map<string, string> 
       {open && (
         <div className="flex flex-col gap-3 border-t pt-3">
           {t.idea && <Field label="Idea" value={t.idea} />}
+          {t.plan.frame1 && <Field label="Frame 1" value={t.plan.frame1} />}
+          {t.plan.test && <Field label="The test" value={t.plan.test} />}
+          {t.plan.hook && <Field label="Cliffhanger / hook" value={t.plan.hook} />}
+          {t.plan.reddit && <Field label="Reddit" value={t.plan.reddit} />}
+          {t.plan.instagram && <Field label="Instagram" value={t.plan.instagram} />}
           {t.whatWasDone && <Field label="What was done" value={t.whatWasDone} />}
           {t.changes && <Field label="What changed" value={t.changes} />}
           {t.steps.length > 0 && (
