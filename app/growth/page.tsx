@@ -1,13 +1,13 @@
-import { GrowthDashboard } from "@/components/growth/growth-dashboard"
+import { OpsPage } from "@/components/ops/ops-page"
 import { pageMetadata } from "@/lib/seo"
 
 export const metadata = pageMetadata({
-  title: "Growth (private)",
+  title: "YouTube growth (private)",
   description: "Private channel growth dashboard.",
   path: "/growth",
   noIndex: true,
 })
 
 export default function GrowthPage() {
-  return <GrowthDashboard />
+  return <OpsPage workspace="growth" />
 }

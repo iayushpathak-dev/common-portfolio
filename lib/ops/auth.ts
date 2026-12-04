@@ -6,19 +6,19 @@ import { Ratelimit } from "@upstash/ratelimit"
 import { clientKey, createMemoryRateLimiter, type RateLimiter } from "@/lib/rate-limit"
 import { getRedis } from "@/lib/redis"
 
-// Login for the private /growth dashboard (YouTube channel growth reports).
-// The username and password come from GROWTH_USERNAME and GROWTH_PASSWORD (never from code).
+// Login for the private ops dashboards /growth and /skill-growth (one login for both).
+// The username and password come from OPS_USERNAME and OPS_PASSWORD (never from code).
 // A correct login sets an httpOnly cookie "<expiry>.<signature>"; the signature is an HMAC keyed
 // by the credentials, so changing the password logs every browser out.
-// Daily reports are pushed by an automated job with "Authorization: Bearer <GROWTH_INGEST_SECRET>".
+// Claude pushes tasks and reports with "Authorization: Bearer <OPS_INGEST_SECRET>" (all three dashboards).
 
-export const SESSION_COOKIE = "gr_session"
+export const SESSION_COOKIE = "ops_session"
 export const SESSION_DAYS = 7
 const SESSION_MS = SESSION_DAYS * 24 * 60 * 60 * 1000
 
 function credentials() {
-  const username = process.env.GROWTH_USERNAME ?? ""
-  const password = process.env.GROWTH_PASSWORD ?? ""
+  const username = process.env.OPS_USERNAME ?? ""
+  const password = process.env.OPS_PASSWORD ?? ""
   return username && password.length >= 8 ? { username, password } : null
 }
 
@@ -29,10 +29,10 @@ const sameText = (a: string, b: string) => timingSafeEqual(sha(a), sha(b))
 
 function signingKey() {
   const c = credentials()
-  return c ? sha(`growth-session:${c.username}:${c.password}`) : null
+  return c ? sha(`ops-session:${c.username}:${c.password}`) : null
 }
 
-const sign = (expiry: number, key: Buffer) => createHmac("sha256", key).update(`gr:${expiry}`).digest("base64url")
+const sign = (expiry: number, key: Buffer) => createHmac("sha256", key).update(`ops:${expiry}`).digest("base64url")
 
 /** True when both the username and password match. Compares in constant time. */
 export function checkCredentials(username: unknown, password: unknown) {
@@ -68,7 +68,7 @@ function readCookie(req: Request, name: string) {
   return undefined
 }
 
-export function isGrowthSession(req: Request, now = Date.now()) {
+export function isOpsSession(req: Request, now = Date.now()) {
   return isValidSessionValue(readCookie(req, SESSION_COOKIE), now)
 }
 
@@ -90,9 +90,9 @@ export function sessionCookieHeader(value: string, maxAgeSeconds = SESSION_MS / 
 
 export const clearSessionCookieHeader = () => sessionCookieHeader("", 0)
 
-/** True when the request carries "Authorization: Bearer <GROWTH_INGEST_SECRET>". Fails closed. */
+/** True when the request carries "Authorization: Bearer <OPS_INGEST_SECRET>". Fails closed. */
 export function isIngestRequest(req: Request) {
-  const secret = process.env.GROWTH_INGEST_SECRET ?? ""
+  const secret = process.env.OPS_INGEST_SECRET ?? ""
   if (secret.length < 24) return false
   const header = req.headers.get("authorization") ?? ""
   const token = header.startsWith("Bearer ") ? header.slice(7) : ""
@@ -106,7 +106,7 @@ export function getLoginRateLimiter(): RateLimiter {
   if (limiter) return limiter
   const redis = getRedis()
   if (redis) {
-    const ratelimit = new Ratelimit({ redis, limiter: Ratelimit.slidingWindow(5, "15 m"), prefix: "rl:growth-login" })
+    const ratelimit = new Ratelimit({ redis, limiter: Ratelimit.slidingWindow(5, "15 m"), prefix: "rl:ops-login" })
     limiter = { kind: "redis", limit: (key) => ratelimit.limit(key) }
   } else {
     limiter = createMemoryRateLimiter(5, 15 * 60 * 1000)
@@ -114,4 +114,4 @@ export function getLoginRateLimiter(): RateLimiter {
   return limiter
 }
 
-export const loginClientKey = (req: Request) => `growth-login:${clientKey(req)}`
+export const loginClientKey = (req: Request) => `ops-login:${clientKey(req)}`

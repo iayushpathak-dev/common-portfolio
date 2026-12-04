@@ -1,4 +1,4 @@
-import { clearSessionCookieHeader, isSameOrigin } from "@/lib/growth/auth"
+import { clearSessionCookieHeader, isSameOrigin } from "@/lib/ops/auth"
 
 export async function POST(req: Request) {
   if (!isSameOrigin(req)) return Response.json({ error: "Forbidden" }, { status: 403 })
