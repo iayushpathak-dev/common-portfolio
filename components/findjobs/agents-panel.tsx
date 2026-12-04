@@ -3,21 +3,21 @@
 import { useCallback, useEffect, useState } from "react"
 
 import type { Call } from "@/components/findjobs/use-admin-api"
-import { OpsBoard } from "@/components/ops/ops-board"
+import { OpsBoard, type OpsView } from "@/components/ops/ops-board"
 import { RunStrip } from "@/components/ops/run-strip"
-import type { OpsData } from "@/lib/ops/schema"
+import type { Action } from "@/lib/ops/schema"
 import { WORKSPACES } from "@/lib/ops/workspaces"
 
 // The job agents' pipeline inside /findjobs. Uses the /findjobs login; Claude writes the data.
 
 export function AgentsPanel({ call }: { call: Call }) {
   const config = WORKSPACES.jobs
-  const [data, setData] = useState<OpsData | null>(null)
+  const [data, setData] = useState<OpsView | null>(null)
   const [error, setError] = useState("")
 
   const load = useCallback(async () => {
     try {
-      setData(await call<OpsData>(config.api))
+      setData(await call<OpsView>(config.api))
       setError("")
     } catch (err) {
       setError((err as Error).message)
@@ -31,6 +31,20 @@ export function AgentsPanel({ call }: { call: Call }) {
     return () => clearInterval(timer)
   }, [load])
 
+  const onAction = useCallback(
+    async (action: Action) => {
+      try {
+        await call(`${config.api}/action`, { method: "POST", body: action })
+        await load()
+        return true
+      } catch (err) {
+        setError((err as Error).message)
+        return false
+      }
+    },
+    [call, config.api, load],
+  )
+
   if (error) return <p className="rounded-md border border-destructive p-3 text-sm text-destructive">{error}</p>
   if (!data) return <p className="text-sm text-muted-foreground">Loading…</p>
   return (
@@ -40,7 +54,7 @@ export function AgentsPanel({ call }: { call: Call }) {
         {config.purpose}{" "}
         {data.updatedAt && `Last update by Claude: ${new Date(data.updatedAt).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })}.`}
       </p>
-      <OpsBoard config={config} data={data} />
+      <OpsBoard config={config} data={data} onAction={onAction} />
     </div>
   )
 }
