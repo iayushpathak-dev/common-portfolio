@@ -8,7 +8,7 @@ import { WORKSPACES, type WorkspaceId } from "@/lib/ops/workspaces"
 
 // Shared route logic for the three ops dashboards.
 // GET: the dashboard (with its login cookie) or Claude (with the ingest secret) reads everything.
-// POST ingest: only Claude, with "Authorization: Bearer <OPS_INGEST_SECRET>".
+// POST ingest: only Claude, with "Authorization: Bearer <OPS_AGENT_SECRET>".
 
 const NO_CACHE = { "Cache-Control": "no-store" }
 const MAX_BYTES = 512 * 1024

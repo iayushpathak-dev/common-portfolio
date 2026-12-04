@@ -10,7 +10,7 @@ import { getRedis } from "@/lib/redis"
 // The username and password come from OPS_USERNAME and OPS_PASSWORD (never from code).
 // A correct login sets an httpOnly cookie "<expiry>.<signature>"; the signature is an HMAC keyed
 // by the credentials, so changing the password logs every browser out.
-// Claude pushes tasks and reports with "Authorization: Bearer <OPS_INGEST_SECRET>" (all three dashboards).
+// Claude pushes tasks and reports with "Authorization: Bearer <OPS_AGENT_SECRET>" (all three dashboards).
 
 export const SESSION_COOKIE = "ops_session"
 export const SESSION_DAYS = 7
@@ -90,9 +90,9 @@ export function sessionCookieHeader(value: string, maxAgeSeconds = SESSION_MS / 
 
 export const clearSessionCookieHeader = () => sessionCookieHeader("", 0)
 
-/** True when the request carries "Authorization: Bearer <OPS_INGEST_SECRET>". Fails closed. */
+/** True when the request carries "Authorization: Bearer <OPS_AGENT_SECRET>". Fails closed. */
 export function isIngestRequest(req: Request) {
-  const secret = process.env.OPS_INGEST_SECRET ?? ""
+  const secret = process.env.OPS_AGENT_SECRET ?? ""
   if (secret.length < 24) return false
   const header = req.headers.get("authorization") ?? ""
   const token = header.startsWith("Bearer ") ? header.slice(7) : ""
