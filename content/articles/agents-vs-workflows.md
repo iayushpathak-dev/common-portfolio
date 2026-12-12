@@ -31,7 +31,7 @@ goal ─► model decides next action ─► tool runs ─► observation ─►
 | Testing | Like normal code | Needs scenario evaluation |
 | Good for | Repeatable business processes | Open-ended tasks (research, coding) |
 
-Rule of thumb: start with the simplest thing that works (often a single well-prompted call with retrieval), move to a workflow when you need several steps, and use an agent only when the path genuinely can't be known ahead of time.
+Rule of thumb: start with the simplest thing that works (often a single well-prompted call with retrieval), move to a workflow when you need several steps, and use an agent only when the path can't be known ahead of time.
 
 ## In code
 

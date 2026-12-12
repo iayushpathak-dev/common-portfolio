@@ -1,4 +1,4 @@
-A portfolio assistant gets three kinds of questions: about me ("What did you build at Fitpass?"), about technology in general ("How does ISR work?"), and about things that change ("What's new in the latest Next.js?"). Each needs a different source. These notes explain how a hybrid assistant chooses between **personal retrieval (RAG)**, **web search** and **abstention** (declining to answer), and how this site first implemented that choice.
+A portfolio assistant gets three kinds of questions: about me ("What did you build at your current job?"), about technology in general ("How does ISR work?"), and about things that change ("What's new in the latest Next.js?"). Each needs a different source. These notes explain how a hybrid assistant chooses between **personal retrieval (RAG)**, **web search** and **abstention** (declining to answer), and how this site first implemented that choice.
 
 **Update (November 2026):** I later removed web search from this site's assistant. It now answers only from my own published content, and when it adds general technical knowledge it says so. The routing ideas below still apply to any assistant that does use web search.
 
@@ -31,7 +31,7 @@ question
 
 Signals the router uses on this site:
 
-- **Personal**: second-person or name references ("you", "your", "Ayush"), employer and project names.
+- **Personal**: second-person or name references ("you", "your", "Ayush") and project names.
 - **Current**: words like "latest", "new in", "release", "version", "this year".
 - **Technical scope**: a vocabulary of frontend and AI engineering terms.
 - **Retrieval evidence**: if retrieval finds strong matches in my content, the question is in scope even without keywords.
@@ -45,7 +45,7 @@ A simplified router:
 ```ts
 type Route = "blocked" | "out_of_scope" | "personal_rag" | "web_search" | "technical"
 
-const PERSONAL = /\b(you|your|ayush|fitpass|partners studio|fitshop|qtickets|logitrack)\b/i
+const PERSONAL = /\b(you|your|ayush|portfolio|partner web app)\b/i
 const CURRENT = /\b(latest|newest|release[sd]?|version|changelog|announced|this (year|month))\b/i
 const INJECTION = /ignore (all|previous|the above) instructions|reveal (your )?(system )?prompt/i
 

@@ -10,7 +10,7 @@ Content is **typed data in the repository**, separate from presentation.
 | Articles | Metadata in `content/articles/index.ts` (`ARTICLES`), body in `content/articles/<slug>.md` | `Article` in `content/types.ts` |
 | Profile, experience, skills, education, AI journey, all UI copy | `lib/portfolio.ts` (`PORTFOLIO`) | Inferred from the `as const` object |
 
-Key fields shared by projects and articles: `id` (stable, e.g. `project-fitshop`,
+Key fields shared by projects and articles: `id` (stable, e.g. `project-ecommerce-store`,
 `article-how-llms-work`), `slug`, `title`, `summary`, `publicationStatus`, an evidence label
 (`evidence` / `learningStatus`), `tags`, `updatedAt` (ISO date), `sourceUrls` (articles),
 related links (`relatedArticles`, `relatedProjects`).

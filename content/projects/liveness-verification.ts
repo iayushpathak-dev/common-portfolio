@@ -6,47 +6,37 @@ export const livenessVerification: Project = {
   contentType: "project",
   title: "Liveness Verification and QR Attendance",
   summary:
-    "Face check for gym check-ins and bookings inside partner apps. The browser guides the member to a clear photo, and a third-party liveness service decides whether it is a real, live person. QR check-in and bookings use it whenever a face check is needed.",
+    "Face-based check-in that runs in the browser using TensorFlow.js and MediaPipe. It checks photo quality on the device, then sends the best frame to a liveness service for the final decision.",
   publicationStatus: "published",
   evidence: "Professional Experience",
-  organization: "FITPASS",
-  period: "Nov 2022 to Present",
+  organization: "Professional work",
   categories: ["AI", "Web App"],
-  tags: ["Computer Vision", "Face detection", "Liveness", "QR Scanning", "WebView", "React.js"],
-  stack: ["React.js", "TensorFlow.js and MediaPipe", "Third-party liveness API", "Camera and Canvas APIs"],
+  tags: ["TensorFlow.js", "MediaPipe", "Face Landmarks", "Liveness", "QR Scanning", "Computer Vision"],
+  stack: [
+    "TensorFlow.js Face Landmarks Detection (MediaPipe runtime)",
+    "MediaPipe Tasks Vision (FaceLandmarker, BlazeFace)",
+    "Third-party liveness API",
+    "html5-qrcode",
+    "React.js",
+    "getUserMedia / Canvas",
+  ],
   visual: { kind: "icon", icon: "scan-face" },
-  updatedAt: "2026-11-24",
+  updatedAt: "2026-12-12",
   sections: {
-    problem:
-      "Corporate members check in at gyms by scanning a QR code with their phone. To stop one membership being shared, the backend can ask for a face check before a check-in or a booking, and members also add a verified profile photo. All of it has to run inside partner apps' WebViews on whatever phone the member has.",
-    challenge: `- Phones range from flagships to low-end Androids, with very different cameras and lighting.
-- The liveness check is paid per call, so bad photos should never reach it.
-- The face check sits inside other flows (check-in, booking, profile photo), and the member has to land back where they were once it passes.`,
-    contribution: `I built the whole flow, from the camera screen to the check-in.
+    problem: `To stop memberships from being shared, users sometimes need to verify their face before checking in at a gym. This had to work inside WebViews on all kinds of phones.`,
+    challenge: `Phones vary a lot in camera quality and power, and the final liveness check costs money per call. Bad photos had to be filtered out before reaching it.`,
+    contribution: `I built the full flow, from the camera to check-in.
 
-- Guided capture: the camera screen finds the face and tells the member what to fix (move closer, more light, hold still) until the photo is good enough.
-- Works on most phones: the app picks a detection setup that suits the device, so low-end phones work too.
-- The best photo, not the first: the app waits for a few clear frames and keeps the sharpest one.
-- Liveness from a dedicated service: a third-party anti-spoofing service gives the final answer on whether the photo shows a real person. The browser only makes sure it gets a good photo.
-- Back to where you were: after a pass, the member's original action (check-in, booking, photo update) finishes on its own, so they don't start again.
-- QR check-in and a member pass: scanning the gym's QR code starts the check-in, and members can show a QR pass at the front desk.`,
-    architecture: `\`\`\`text
-Check-in / booking ──► face check needed?
-        ▼
-Camera screen ──► face detection in the browser ──► live guidance
-        ▼
-Sharpest clear frame captured
-        ▼
-Liveness service (final verdict)
-        ▼
-Pass ──► original action completes ──► success
-Fail ──► clear message and retry
-\`\`\``,
-    decisions: `- **Photo quality in the browser, liveness on a dedicated service.** Bad photos are rejected for free, and only good ones go to the paid check.
-- The backend decides when a face check is needed, so the rule can change without an app release.
-- Resume instead of restart. A member who passes doesn't have to scan or book again.`,
-    tradeoffs: `- **In-browser vs server-side detection:** in the browser the video stays on the phone and feedback is instant, but it depends on the phone's hardware.
-- **Strict vs forgiving checks:** strict checks give better photos, but people in poor light can get stuck, so the checks ease off a little over time.`,
+- Ran face detection in the browser with TensorFlow.js and MediaPipe, with a CPU fallback for phones where the GPU model fails.
+- Checked each camera frame for alignment, lighting, open eyes and sharpness, with live tips for the user.
+- Captured the sharpest good frame automatically and sent only that to the liveness service.
+- Brought the user back to what they were doing (check-in or booking) after a successful check.`,
+    architecture: null,
+    decisions: `- **Check quality on the device, verify liveness on a dedicated service.** This keeps costs down.
+- **Pick the best frame, not the first one.**
+- **Strict rules first, relaxed later,** so nobody gets stuck in bad lighting.`,
+    tradeoffs: `- In-browser detection gives instant feedback and keeps video on the device, but depends on the phone's hardware.
+- Relaxing the rules helps more real users pass, at the cost of slightly lower photo quality.`,
     limitations: null,
     impact: null,
     lessons: null,

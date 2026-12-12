@@ -2,7 +2,7 @@ Plain text answers are fine for chat, but applications usually need data they ca
 
 ## The problem
 
-Parsing free-form model text with regular expressions is fragile. Letting a model decide which functions to run is powerful but risky. We need typed, validated contracts between the model and our code.
+Parsing free-form model text with regular expressions is fragile. Letting a model decide which functions to run is useful but risky. We need typed, validated contracts between the model and our code.
 
 ## The basics
 
@@ -82,7 +82,7 @@ const { output } = await generateText({
 
 ## Trade-offs
 
-- **Tools vs code-driven orchestration.** Letting the model choose tools is flexible. Deciding in code which function to call is predictable and easier to test. Use tools when the choice genuinely depends on language understanding.
+- **Tools vs code-driven orchestration.** Letting the model choose tools is flexible. Deciding in code which function to call is predictable and easier to test. Use tools when the choice really depends on language understanding.
 - **Structured output vs tool calls for data extraction.** Both produce JSON. Structured output is simpler when you just need one object back.
 - **Strict schemas vs loose ones.** Strict schemas (enums, max lengths) catch errors early but fail more often. Loose schemas pass more but push validation downstream.
 
