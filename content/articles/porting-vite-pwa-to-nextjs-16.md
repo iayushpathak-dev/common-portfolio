@@ -1,10 +1,8 @@
-## Introduction
-
 Many apps start as a Vite + React PWA: React Router, `useEffect` data fetching, request headers built in the browser and a service worker. That works, but every screen loads the same way: blank shell, spinner, API call, render. And everything the backend needs has to live in the browser.
 
 This article covers moving that kind of app to Next.js 16 with React 19 and Tailwind CSS 4: what changes, why, and the decisions worth making.
 
-## Problem statement
+## The problem
 
 A typical SPA of this kind has three structural issues:
 
@@ -14,20 +12,13 @@ A typical SPA of this kind has three structural issues:
 
 A straight copy into Next.js keeps all three.
 
-## Learning objectives
-
-1. Plan a SPA-to-App Router port screen by screen.
-2. Put a thin server layer (a BFF) between the browser and the backend.
-3. Replace client-built auth with a server-side login.
-4. Decide on language and tooling without stalling the port.
-
-## Core concepts
+## The basics
 
 - **BFF (Backend for Frontend)**: a server layer owned by the frontend team that forwards requests to the backend, adds headers and shapes responses. Here it's one Route Handler plus a server-only service map.
 - **Server-only module**: a file that starts with `import "server-only"`. The build fails if client code imports it.
 - **Strangler-style port**: move one screen at a time, keeping the old app live until the new screen is verified.
 
-## Technical explanation
+## How it works
 
 ### 1. One proxy, one service map
 
@@ -66,7 +57,7 @@ Language, lint rules and path aliases are team decisions. Whatever you choose, w
 - The same screen transition (fade and slide), in `app/template.js`, which re-mounts on navigation.
 - Colours as Tailwind 4 theme tokens instead of raw hex values.
 
-## Code example
+## In code
 
 The proxy route, simplified:
 
@@ -95,14 +86,14 @@ export async function POST(request) {
 }
 ```
 
-## Production considerations
+## In production
 
 - **Mock the backend for verification.** Pointing the service base URL at a small local mock and using `curl` with a cookie jar lets you test login, the proxy and Server Actions without real accounts.
 - **Old WebViews.** If the app runs inside other apps on older Android WebViews and iOS versions, set `browserslist` early, because it affects the JS transpiling and the CSS output.
 - **Health checks that don't call the backend.** A health route that returns `200` without touching the backend means a backend outage doesn't make your orchestrator restart the frontend.
 - **Deploy config is separate.** Changing `output: "standalone"` changes the start command. The Dockerfile and process manager must match.
 
-## Trade-offs and alternatives
+## Trade-offs
 
 - **Port in place with the Pages Router** is less work up front, but you keep client-side fetching and miss Server Components.
 - **A full rewrite** is cleaner, but it's risky without a scan of the old behaviour. The scan is what makes a port predictable.
@@ -115,7 +106,7 @@ export async function POST(request) {
 - Making the proxy forward any service name the browser sends.
 - Not listing the old app's patterns before choosing new ones.
 
-## Key takeaways
+## In short
 
 - A port is a chance to move secrets and identity to the server. Take it.
 - One allowlisted proxy beats dozens of thin API routes.

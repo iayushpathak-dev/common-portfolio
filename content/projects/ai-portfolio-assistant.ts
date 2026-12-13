@@ -1,6 +1,5 @@
 import type { Project } from "@/content/types"
 
-// This project is this repository, so its details are verifiable in the code.
 export const aiPortfolioAssistant: Project = {
   id: "project-ai-portfolio-assistant",
   slug: "ai-portfolio-assistant",
@@ -26,7 +25,6 @@ export const aiPortfolioAssistant: Project = {
   ],
   featured: true,
   visual: { kind: "icon", icon: "sparkles" },
-  links: { github: "https://github.com/iayushpathak-dev/common-portfolio" },
   updatedAt: "2026-11-29",
   sections: {
     problem:
@@ -37,29 +35,27 @@ export const aiPortfolioAssistant: Project = {
       "I designed and built the whole assistant: the chat UI, the streaming API route, the content model, the ingestion pipeline, retrieval, routing, citations, rate limiting and the tests.",
     architecture: `\`\`\`text
 Question
-  └─► /api/chat: validate (Zod) ─► rate limit ─► route (scope + intent rules)
-        ├─ out of scope / injection ─► fixed reply, no model call
-        └─ personal or technical ─► Upstash Vector text query (index embeds it, published only)
-               ├─ relevant chunks ─► grounded prompt ─► Claude streams answer + source links
-               │      (Claude fails before answering ─► fallback model answers instead)
+  └─► chat API: validate ─► rate limit ─► check scope
+        ├─ out of scope ─► fixed reply, no model call
+        └─ in scope ─► search my published content
+               ├─ relevant matches ─► model answers with source links
+               │      (main model busy ─► fallback model answers)
                └─ nothing relevant ─► "I don't have that information"
 
-Content (content/*.ts, *.md) ─► fingerprint check on the first request after a deploy
-  ─► chunk ─► hash diff ─► upsert only changed chunks ─► delete obsolete chunks
+Published content ─► search index kept in sync after each deploy
 \`\`\``,
-    decisions: `- **Retrieval instead of stuffing everything into the prompt.** The first version sent all portfolio data with every request. RAG sends only the relevant chunks, which scales to many articles and makes citations possible.
-- **Application-level routing before the model.** Out-of-scope questions and obvious prompt-injection attempts get a fixed reply without calling the model, so scope doesn't depend on the prompt alone.
-- **No web search.** The assistant is about me, so every answer comes from retrieved portfolio content. General explanations are labelled as general knowledge.
-- **A fallback model.** If the main model fails before its first token (for example a provider's "high demand" error), a second model answers instead of showing an error.
-- **Idempotent ingestion keyed by content hashes.** Syncing re-embeds only changed chunks and deletes chunks that no longer exist. The site runs it by itself in the background when the content fingerprint changes, so no manual reindex is needed after a deploy.
-- **Content is data.** Projects and articles live in typed files under content/ with a publication status. Drafts are never indexed.`,
-    tradeoffs: `- **Upstash Vector vs pgvector or Cloudflare Vectorize:** Upstash has a REST API that works from Vercel functions with no connection pooling, and a free tier. With pgvector I could use SQL joins, but it needs a database to run.
-- **Heuristic router vs LLM classifier:** keyword rules are instant, free and testable, but miss nuance. An LLM classifier understands intent better but adds latency, cost and another failure point.
-- **Similarity thresholds:** a high threshold reduces wrong context but causes more "I don't know" answers. The threshold is configurable and should be tuned with the evaluation set.`,
-    limitations: `- Retrieval quality depends on the threshold and chunking, which still need tuning against real questions.
-- The heuristic router can misclassify unusual phrasing.
-- Prompt-injection defences reduce risk but cannot eliminate it.
-- Upstash's free tier caps daily queries. The app degrades to a clear error when limits are hit.`,
+    decisions: `- **Retrieval instead of stuffing everything into the prompt.** The first version sent all my portfolio data with every request. RAG sends only the relevant parts, which scales to many articles and makes citations possible.
+- **Scope checks before the model.** Off-topic questions get a fixed reply without calling the model, so staying on topic doesn't depend on the prompt alone.
+- **No web search.** The assistant is about me, so answers come from my own content. General explanations are labelled as general knowledge.
+- **A fallback model.** If the main model is busy, a second model answers instead of showing an error.
+- **The index updates itself.** After a deploy the site notices changed content and updates only what changed, so I never reindex by hand.
+- **Drafts stay private.** Only published content is ever searchable.`,
+    tradeoffs: `- **Managed vector database vs Postgres with pgvector:** the managed option works well from serverless functions and has a free tier. pgvector would allow SQL joins, but needs a database to run.
+- **Rule-based scope checks vs an LLM classifier:** rules are instant, free and easy to test, but miss nuance. A classifier understands intent better but adds latency, cost and another thing that can fail.
+- **How strict retrieval is:** stricter matching means less wrong context but more "I don't know" answers. It needs tuning against real questions.`,
+    limitations: `- Retrieval quality still needs tuning against real questions.
+- The scope rules can misread unusual phrasing.
+- Prompt-injection defences reduce risk but can't remove it.`,
     impact: null,
     lessons: null,
   },

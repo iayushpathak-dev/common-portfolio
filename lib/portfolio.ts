@@ -214,7 +214,7 @@ export const PORTFOLIO = {
 
   hero: {
     greeting: "Hi, I'm",
-    wave: "👋",
+    wave: "",
     intro: "Ask me anything about my experience, projects, skills or the articles I've written.",
   },
 

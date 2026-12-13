@@ -44,13 +44,12 @@ landing → plans → user details → OTP → goodies/add-ons → address
         → checkout → payment → thank-you
         │
         ▼
-BFF (Route Handlers): adds partner identity, calls order and payment APIs
+BFF: order and payment APIs
 \`\`\``,
     decisions: `- **Configuration over new pages:** a new partner is a config entry plus content, not a new route with copied components.
 - Steps as building blocks: OTP, plans, add-ons, address and payment are separate steps that a config switches on or off, instead of one big form with conditions everywhere.
 - Prices from the CMS, structure from config: commercial data changes often and lives in the CMS. Funnel shape changes rarely and lives in reviewed, versioned config.
-- Verify before you show the deal: partner prices unlock only after the user proves they belong to the partner (OTP), which protects partner-only pricing.
-- Partner identity added on the server: partner IDs and credentials are attached in the BFF, never in the browser.`,
+- Verify before you show the deal: partner prices unlock only after the user proves they belong to the partner (OTP), which protects partner-only pricing.`,
     tradeoffs: `- **Config-driven vs hand-built pages:** config makes new partners fast and keeps checkout behaviour identical everywhere, but a partner that needs something truly custom either stretches the config schema or needs an escape hatch.
 - Config in code vs in a CMS: config in the repo is reviewed and versioned. Config in a CMS changes without a deploy but needs validation so a bad entry can't break a live funnel.
 - Multi-step vs single-page checkout: steps keep each screen simple on mobile and let partners skip steps, but every extra step is a place where users can drop off.`,

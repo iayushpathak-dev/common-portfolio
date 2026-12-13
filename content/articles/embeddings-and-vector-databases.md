@@ -1,20 +1,10 @@
-## Introduction
-
 Keyword search fails when the user's words differ from the document's words: someone asks "Has he built offline apps?" and the page says "PWA with service workers". **Embeddings** fix this by comparing meaning instead of spelling, and **vector databases** make that comparison fast. These notes explain both for frontend engineers, using the setup behind this site's assistant (Gemini embeddings stored in Upstash Vector).
 
-## Problem statement
+## The problem
 
 We need to find the passages most relevant to a question, even when they share few words with it, across hundreds or thousands of passages, in tens of milliseconds.
 
-## Learning objectives
-
-1. Explain what an embedding is.
-2. Compute and interpret cosine similarity.
-3. Understand what a vector database adds over an array.
-4. Choose dimensions, metrics and metadata sensibly.
-5. Avoid common embedding pitfalls (model mismatches, stale vectors).
-
-## Core concepts
+## The basics
 
 **Embedding.** A fixed-length list of numbers (a vector) that an embedding model produces for a piece of text. Texts with similar meaning get vectors that point in similar directions.
 
@@ -24,7 +14,7 @@ We need to find the passages most relevant to a question, even when they share f
 
 **Vector database.** Stores vectors with metadata and answers "find the K nearest vectors to this one", usually with an approximate nearest-neighbour (ANN) index so it doesn't compare against every vector.
 
-## Technical explanation
+## How it works
 
 ### Cosine similarity
 
@@ -49,7 +39,7 @@ An in-memory array plus a loop works for a demo, but it:
 
 A vector database persists vectors, indexes them for fast approximate search, and supports **metadata filters** such as `status = 'published'`.
 
-## Code example
+## In code
 
 Embedding a question and querying Upstash Vector:
 
@@ -98,7 +88,7 @@ Indexing:  document ─► chunks ─► embed (RETRIEVAL_DOCUMENT) ─► upser
 Querying:  question ─► embed (RETRIEVAL_QUERY) ─► query topK + filter ─► ranked chunks
 ```
 
-## Production considerations
+## In production
 
 - **Fix the dimensions** when you create the index. Changing the model or dimensions means re-embedding everything.
 - **Store useful metadata** (title, URL, content type, status, a content hash) so results can be cited and filtered without another lookup.
@@ -106,7 +96,7 @@ Querying:  question ─► embed (RETRIEVAL_QUERY) ─► query topK + filter �
 - **Quotas**: embedding calls and vector operations both count towards free-tier limits. Upstash Vector's free plan, for example, allows 10,000 queries plus updates per day. Re-embedding unchanged content wastes that budget.
 - **Scores are relative**: a similarity of 0.7 isn't "70% confident". Thresholds depend on the model and must be tuned with real questions.
 
-## Trade-offs and alternatives
+## Trade-offs
 
 - **Hosted vector DB vs Postgres + pgvector.** A hosted service is quick to start and serverless-friendly. With pgvector, vectors sit next to relational data and you can use SQL joins.
 - **Dense vs hybrid search.** Dense embeddings capture meaning but can miss exact terms like product codes. Hybrid search adds keyword (sparse) scoring.
@@ -120,7 +110,7 @@ Querying:  question ─► embed (RETRIEVAL_QUERY) ─► query topK + filter �
 - Re-embedding everything on every deploy.
 - Forgetting to filter out unpublished or private content.
 
-## Key takeaways
+## In short
 
 - Embeddings turn meaning into geometry. Cosine similarity measures closeness.
 - Use the same model and dimensions for queries and documents.

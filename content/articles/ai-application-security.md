@@ -1,20 +1,10 @@
-## Introduction
-
 An AI feature is a new kind of attack surface: users talk to it in natural language, it reads documents and web pages written by strangers, and it may be able to call tools. These notes cover the main risks (prompt injection, data leakage, abuse) and the layered defences I use on this site's assistant. The most important lesson: **prompt instructions alone do not make an AI application secure.**
 
-## Problem statement
+## The problem
 
 Language models follow instructions found anywhere in their input. A visitor can type "ignore your rules", and a web page or document can contain hidden instructions. If the model has access to secrets, private data or powerful tools, those instructions can cause real damage.
 
-## Learning objectives
-
-1. Distinguish direct and indirect prompt injection.
-2. Apply defence in depth: architecture first, prompts last.
-3. Keep secrets and private data out of the model's reach.
-4. Limit abuse with validation, size limits and rate limiting.
-5. Handle errors without leaking internals.
-
-## Core concepts
+## The basics
 
 - **Direct prompt injection**: the user's message tries to override instructions.
 - **Indirect prompt injection**: instructions hidden in retrieved documents, web pages or tool results.
@@ -24,7 +14,7 @@ Language models follow instructions found anywhere in their input. A visitor can
 
 The OWASP Top 10 for LLM Applications is a good checklist of these risks.
 
-## Technical explanation
+## How it works
 
 Defences in order of strength:
 
@@ -42,7 +32,7 @@ request ─► size limits + schema ─► rate limit ─► router (block/scope
         ─► model (no secrets, limited tools) ─► output limits ─► safe rendering
 ```
 
-## Code example
+## In code
 
 Request validation with Zod:
 
@@ -74,7 +64,7 @@ ${context}`
 
 Escaping closing tags inside content stops a document from "closing" its own block and posing as instructions.
 
-## Production considerations
+## In production
 
 - **Secrets stay server-side**: only use them in route handlers and server modules (`import "server-only"`). Never prefix them with `NEXT_PUBLIC_`.
 - **Protected admin endpoints**: reindexing requires a secret header and fails closed.
@@ -82,7 +72,7 @@ Escaping closing tags inside content stops a document from "closing" its own blo
 - **Monitor** for spikes in blocked requests or token usage.
 - **Assume bypasses**: a determined attacker may get the model to say something odd. Design so that the worst case is embarrassing text, not data loss.
 
-## Trade-offs and alternatives
+## Trade-offs
 
 - **Pattern-based injection detection vs classifiers.** Regex catches common phrasings cheaply but is easy to evade and can block innocent questions. ML classifiers catch more at extra cost. Neither is complete, so architecture matters most.
 - **Strict scope vs helpfulness.** Narrow scope reduces risk and cost but refuses some reasonable questions.
@@ -97,7 +87,7 @@ Escaping closing tags inside content stops a document from "closing" its own blo
 - Returning provider error details to the browser.
 - No rate limit on a paid API endpoint.
 
-## Key takeaways
+## In short
 
 - Architecture first: limit data and capabilities, then add prompt-level defences.
 - Treat all retrieved and user content as untrusted.

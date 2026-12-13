@@ -1,10 +1,8 @@
-## Introduction
-
 A good habit when building a Next.js App Router app is to stop adding features at some point and review its security as a whole: login, API routes, Server Actions, cookies, logs and dependencies. Write every finding down with a severity, an owner (frontend, backend or DevOps) and a fix, plus a checklist for new code.
 
 The issues such a review finds are rarely exotic. Most come from defaults, from temporary debug code, or from assuming another layer will handle something. This article covers the kinds of issues to look for and how to find them in your own app.
 
-## Problem statement
+## The problem
 
 A Next.js App Router app has more server entry points than it looks:
 
@@ -15,20 +13,13 @@ A Next.js App Router app has more server entry points than it looks:
 
 It's easy to secure the endpoint you wrote and miss the ones that came with the framework.
 
-## Learning objectives
-
-1. List every server entry point in an App Router app.
-2. Find the issues that come from library defaults.
-3. Sort findings by severity and owner.
-4. Turn the review into a checklist for new code.
-
-## Core concepts
+## The basics
 
 - **Severity.** *High*: a logged-in user can abuse it now. *Medium*: real risk that needs a fix or a backend answer before production. *Low*: hardening.
 - **Owner.** Many issues can't be fixed in the frontend alone: ownership checks belong to the backend, rate limits to the gateway, host headers to DevOps.
 - **Defence in depth.** The proxy is a first check. Every Server Action and API route checks the session again. The backend validates the user on every call.
 
-## Technical explanation
+## How it works
 
 ### 1. A built-in route that lets users edit their own session
 
@@ -79,7 +70,7 @@ Security headers (CSP with `frame-ancestors`, `nosniff`, `Referrer-Policy`, HSTS
 - Sensitive ids travel in httpOnly cookies, not URLs.
 - Backend HTML is sanitized before `dangerouslySetInnerHTML`.
 
-## Code example
+## In code
 
 Closing the Auth.js session endpoint while keeping the other routes:
 
@@ -104,13 +95,13 @@ export function scalar(value, { max = 64 } = {}) {
 }
 ```
 
-## Production considerations
+## In production
 
 - **Write the review down.** A table with issue, severity and owner is easier to act on than a chat thread.
 - **Re-review after big changes.** Adding a new action, cookie, log or backend call should start with the checklist.
 - **Run `npm audit --omit=dev`** before every release.
 
-## Trade-offs and alternatives
+## Trade-offs
 
 - **Database sessions instead of JWT** make server-side revocation easy, at the cost of a store lookup per request.
 - **Rate limiting at the gateway vs in the app**: the gateway is cheaper and protects everything. App-level limits can be smarter per user.
@@ -123,7 +114,7 @@ export function scalar(value, { max = 64 } = {}) {
 - Assuming the backend checks ownership without asking.
 - Trusting the `Host` or `Origin` header to build URLs or cookie flags.
 
-## Key takeaways
+## In short
 
 - List every entry point, including the ones the framework adds.
 - Give every finding a severity and an owner.

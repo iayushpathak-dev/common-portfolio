@@ -1,20 +1,10 @@
-## Introduction
-
 Getting an AI demo working takes an afternoon. Running it as a product (for real users, within a budget, with acceptable latency and failure behaviour) takes architecture. These notes collect the architectural concerns I think matter most: request flow, caching, cost control, scaling, failure handling and change management.
 
-## Problem statement
+## The problem
 
 AI features have unusual characteristics: slow responses (seconds, not milliseconds), usage-based pricing, provider quotas, non-deterministic outputs and fast-moving APIs. Standard web architecture still applies, but these characteristics change the priorities.
 
-## Learning objectives
-
-1. Lay out a production request path for an AI feature.
-2. Decide what is safe and useful to cache.
-3. Control cost and handle quotas.
-4. Scale serverless AI endpoints.
-5. Plan for provider failures and model changes.
-
-## Core concepts
+## The basics
 
 - **Gateway concerns**: authentication, validation, rate limiting and quotas before any model call.
 - **Caching layers**: embeddings, retrieval results, full responses, provider-side prompt caching.
@@ -22,7 +12,7 @@ AI features have unusual characteristics: slow responses (seconds, not milliseco
 - **Model abstraction**: switching or mixing models without rewriting features.
 - **Evaluation-gated changes**: prompt, model and retrieval changes are tested before release.
 
-## Technical explanation
+## How it works
 
 ### Request path
 
@@ -69,7 +59,7 @@ client ─► edge/CDN ─► API route
 | Vector DB down | Fallback message (or a smaller, static context) and an alert |
 | Timeout | Abort, show retry |
 
-## Code example
+## In code
 
 A bounded in-memory LRU for query embeddings (per instance, safe because embeddings for the same text and model never change):
 
@@ -92,7 +82,7 @@ export async function cachedEmbed(text: string, embed: (t: string) => Promise<nu
 }
 ```
 
-## Production considerations
+## In production
 
 - **Feature flags** to switch models or disable features quickly.
 - **Evaluation in CI or before deploy** for prompt and retrieval changes.
@@ -100,7 +90,7 @@ export async function cachedEmbed(text: string, embed: (t: string) => Promise<nu
 - **Privacy**: minimise stored personal data. Document retention.
 - **Documentation**: future you needs to know why thresholds and limits are set as they are.
 
-## Trade-offs and alternatives
+## Trade-offs
 
 - **Managed services vs self-hosting.** Managed vector databases and model APIs are fast to adopt. Self-hosting gives control and possibly lower cost at scale, with operational burden.
 - **Response caching vs freshness.** Cached answers are cheap but can go stale or leak context between users. Be conservative.
@@ -114,7 +104,7 @@ export async function cachedEmbed(text: string, embed: (t: string) => Promise<nu
 - Shipping prompt changes without evaluation.
 - Ignoring function duration limits for streaming.
 
-## Key takeaways
+## In short
 
 - Put validation, limits and routing in front of every model call.
 - Cache what is deterministic. Version what depends on content.

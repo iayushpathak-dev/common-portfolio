@@ -1,27 +1,17 @@
-## Introduction
-
 Traditional tests check that a function returns an exact value. RAG systems don't return exact values: the same question can be answered correctly in many wordings. That doesn't make them untestable. It means splitting the system into parts that *can* be tested deterministically, and evaluating the rest with datasets and scoring. These notes describe that approach and the test setup for this site's assistant.
 
-## Problem statement
+## The problem
 
 Without evaluation, every change (a new chunk size, a different threshold, a prompt tweak) is a guess. We need to know whether retrieval finds the right documents, whether answers stay grounded, whether out-of-scope questions are declined, and how the system behaves when providers fail.
 
-## Learning objectives
-
-1. Separate deterministic components from model behaviour.
-2. Build an evaluation dataset with expected sources and behaviours.
-3. Measure retrieval quality (hit rate, recall@K).
-4. Assess grounding and abstention.
-5. Test failure handling with fakes.
-
-## Core concepts
+## The basics
 
 - **Unit tests** for pure logic: chunking, hashing, sync planning, routing, prompt building, source formatting.
 - **Retrieval evaluation**: for each question, which documents *should* be retrieved? Measure whether they are.
 - **Answer evaluation**: is the answer supported by the retrieved context? Does it abstain when it should?
 - **Fakes**: in-memory vector stores and fake embedders to test the pipeline without network calls.
 
-## Technical explanation
+## How it works
 
 ### Layers of testing
 
@@ -59,7 +49,7 @@ Include categories that break systems: questions with no answer in the content, 
 - **Citation correctness**: does every cited URL belong to a supplied chunk?
 - **Latency**: p50/p95 of retrieval and total response time.
 
-## Code example
+## In code
 
 A table-driven router test with Vitest:
 
@@ -92,7 +82,7 @@ it("does nothing on a second run", async () => {
 })
 ```
 
-## Production considerations
+## In production
 
 - **Run deterministic tests in CI**. Run provider-backed evaluations on demand (they cost quota and vary slightly).
 - **Version the eval set** with the content. When content changes, expected sources may change too.
@@ -100,7 +90,7 @@ it("does nothing on a second run", async () => {
 - **Manual checklist** for things automation can't easily check, like tone and helpfulness.
 - **Don't over-fit** thresholds to a tiny dataset. Add real (anonymised) questions over time.
 
-## Trade-offs and alternatives
+## Trade-offs
 
 - **LLM-as-judge vs human review.** A model can grade grounding at scale but has its own biases. Humans are accurate but slow. Use a model judge for trends and humans for spot checks.
 - **Evaluation frameworks vs custom scripts.** Frameworks such as Ragas provide ready-made metrics. A small custom script is easier to understand and enough for a small corpus.
@@ -114,7 +104,7 @@ it("does nothing on a second run", async () => {
 - Changing chunking or thresholds without re-running retrieval evaluation.
 - Letting CI depend on paid API calls.
 
-## Key takeaways
+## In short
 
 - Most of a RAG system is deterministic code. Test it like any other code.
 - Evaluate retrieval and grounding with a versioned dataset and simple metrics.

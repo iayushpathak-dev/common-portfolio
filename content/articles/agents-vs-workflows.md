@@ -1,19 +1,10 @@
-## Introduction
-
 "Agent" is one of the most overloaded words in AI engineering. These notes use a practical distinction: a **workflow** is a system where *your code* decides the sequence of steps and the model fills in parts. An **agent** is a system where *the model* decides which steps to take next, usually by calling tools in a loop. Knowing which one you need saves a lot of complexity.
 
-## Problem statement
+## The problem
 
 It's tempting to make everything an autonomous agent. But agents are harder to test, slower, more expensive and less predictable. Many real tasks are better solved by a fixed sequence of model calls. We need a way to decide.
 
-## Learning objectives
-
-1. Define workflows and agents precisely.
-2. Recognise common workflow patterns.
-3. Identify when an agent is genuinely needed.
-4. Add guardrails to agent loops.
-
-## Core concepts
+## The basics
 
 Common **workflow** patterns:
 
@@ -29,7 +20,7 @@ An **agent** loop:
 goal ─► model decides next action ─► tool runs ─► observation ─► model decides again … ─► done / step limit
 ```
 
-## Technical explanation
+## How it works
 
 | Question | Workflow | Agent |
 |---|---|---|
@@ -42,7 +33,7 @@ goal ─► model decides next action ─► tool runs ─► observation ─►
 
 Rule of thumb: start with the simplest thing that works (often a single well-prompted call with retrieval), move to a workflow when you need several steps, and use an agent only when the path genuinely can't be known ahead of time.
 
-## Code example
+## In code
 
 A workflow (routing + RAG), where code controls everything:
 
@@ -65,7 +56,7 @@ const result = await generateText({
 })
 ```
 
-## Production considerations
+## In production
 
 - **Step limits and timeouts** on every agent loop.
 - **Least-privilege tools**. Require human approval for anything with side effects.
@@ -73,7 +64,7 @@ const result = await generateText({
 - **Budget**: agents can use many times the tokens of a single call.
 - **Evaluation**: judge agents on task success across scenarios, not single outputs.
 
-## Trade-offs and alternatives
+## Trade-offs
 
 - **Flexibility vs control.** Agents adapt to unexpected situations. Workflows are predictable and cheaper.
 - **Hybrid designs.** A workflow can contain a small, bounded agent step (for example, "research this one question with at most three searches").
@@ -86,7 +77,7 @@ const result = await generateText({
 - Giving agents write access "just in case".
 - Evaluating an agent on one demo instead of many scenarios.
 
-## Key takeaways
+## In short
 
 - Prefer the simplest design: single call → workflow → agent.
 - Workflows are code-controlled. Agents are model-controlled.

@@ -1,26 +1,17 @@
-## Introduction
-
 The Vercel AI SDK is a TypeScript toolkit that puts one interface in front of many model providers and connects server-side generation to React UIs. These notes trace a single request through it, from the prompt a user types to the streamed response on screen, using the API surface of AI SDK v7, which this site uses.
 
-## Problem statement
+## The problem
 
 Every provider has its own HTTP API, streaming format, tool-calling shape and error types. Writing that glue per provider, plus a streaming protocol for the browser, is a lot of undifferentiated work. The SDK standardises it, but you need to understand its layers to debug it.
 
-## Learning objectives
-
-1. Name the SDK's layers: providers, core, UI.
-2. Follow a request through `useChat`, the route handler, `streamText` and back.
-3. Understand UI messages vs model messages.
-4. Know where to add validation, sources, metadata and error handling.
-
-## Core concepts
+## The basics
 
 - **Provider packages** (`@ai-sdk/google`, `@ai-sdk/anthropic`, …) adapt a vendor API to a common model interface.
 - **AI SDK Core** (`ai`) has the functions: `generateText`, `streamText`, `embed`, `embedMany`, plus tools and structured output.
 - **AI SDK UI** (`@ai-sdk/react`) has hooks like `useChat` that manage client state and the streaming protocol.
 - **UI messages** are what the client stores (with parts and metadata). **Model messages** are what the provider receives. `convertToModelMessages` translates between them.
 
-## Technical explanation
+## How it works
 
 ```text
 Browser                                  Server (Route Handler)
@@ -43,7 +34,7 @@ Key points:
 - `toUIMessageStream` turns those into UI message chunks. Options like `sendSources` and `messageMetadata` control what the client receives.
 - `createUIMessageStream({ execute })` lets you write your own chunks (for example, citations from your own retrieval) and merge the model's stream in.
 
-## Code example
+## In code
 
 Attaching your own sources and metadata to a streamed answer:
 
@@ -74,7 +65,7 @@ export async function POST(req: Request) {
 }
 ```
 
-## Production considerations
+## In production
 
 - **Validate the request body** before converting messages. The client can send anything.
 - **Mask errors**: `onError` should return a safe message. Log the real error server-side.
@@ -83,7 +74,7 @@ export async function POST(req: Request) {
 - **Usage**: read token usage from the `finish` part or `result.usage` and log it with a request ID.
 - **Version drift**: the SDK evolves quickly. Check the installed version's docs. Names like `system` → `instructions` changed between majors.
 
-## Trade-offs and alternatives
+## Trade-offs
 
 - **AI SDK vs provider SDKs.** The AI SDK makes switching providers easy and handles UI streaming. A provider's own SDK exposes vendor-specific features first.
 - **AI SDK vs LangChain-style frameworks.** The AI SDK is closer to the metal (functions, not chains), which makes behaviour easier to follow. Heavier frameworks offer more ready-made components but more abstraction.
@@ -96,7 +87,7 @@ export async function POST(req: Request) {
 - Returning provider error messages to the browser.
 - Copying examples from an older major version (for example, using `system` where the installed version expects `instructions`).
 
-## Key takeaways
+## In short
 
 - Providers adapt vendors. Core generates. UI streams to React.
 - A request flows: `useChat` → route handler → `streamText` → UI message stream → `useChat`.

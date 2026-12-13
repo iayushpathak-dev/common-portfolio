@@ -13,7 +13,7 @@ export const nativeAppWebviewIntegration: Project = {
   period: "Nov 2022 to Present",
   categories: ["Web App", "Integrations"],
   tags: ["WebView", "Mobile", "Next.js", "Safe area", "Dark mode", "Third-party integration"],
-  stack: ["Next.js App Router", "React.js", "Tailwind CSS", "postMessage", "Watch Your Health face scan"],
+  stack: ["Next.js App Router", "React.js", "Tailwind CSS", "Watch Your Health face scan"],
   visual: { kind: "icon", icon: "app-window" },
   updatedAt: "2026-11-24",
   sections: {
@@ -34,7 +34,7 @@ export const nativeAppWebviewIntegration: Project = {
 
 - A health score screen embeds **Watch Your Health**, a third-party face-scan tool that reads vital signs from the phone's camera, in an iframe.
 - Flow: home → camera permission → face scan → wellness report (score gauge and vitals) → priority focus areas.
-- The scan result comes back with \`postMessage\`. The page only accepts messages from the tool itself, sends the result through our backend, and shows the report.
+- The scan result comes back to our page, goes through our backend, and the report is shown.
 - Light and dark theme from the app apply to this flow too.
 - This screen was later moved into the Next.js 16 [Partner Studio](/projects/fitpass-corporate-pwa) app, with the scan submitted through a Server Action.`,
     architecture: `\`\`\`text
@@ -45,12 +45,12 @@ FITPASS app (iOS / Android)
                        ├─ policies · FAQs · blog · referral · habits · user wrap
                        └─ health score
                              iframe: Watch Your Health face scan
-                               └─ postMessage (origin-checked) ──► our API ──► report
+                               └─ result ──► our API ──► report
 \`\`\``,
     decisions: `- **Web for screens that change often.** Content and simple flows ship with a web deploy instead of an app release.
 - The app tells the page how to look. Safe area, header and theme come in the URL, so one page works in every app version and mode.
 - Config per route, not code per route. Safe-area and header behaviour live in one list.
-- Third-party tool in an iframe. The vendor's scanner stays isolated. Only its result message crosses into our page, and only from its origin.`,
+- Third-party tool in an iframe. The vendor's scanner stays isolated. Only the scan result comes back into our page.`,
     tradeoffs: `- **WebView vs native screens:** instant updates and one codebase for iOS and Android, but slower first load and less access to device features than native.
 - Settings passed by the app: simple and stateless, but every value must be validated.
 - Embedding a vendor tool: fast to add a complex feature, but its look, uptime and data format depend on the vendor.`,

@@ -1,20 +1,10 @@
-## Introduction
-
 When an AI feature is slow, wrong or expensive, the first question is "what happened on that request?". Without observability you can't answer it. These notes cover what to measure in an LLM application (tokens, latency, failures, cost) and how to do it without logging users' private conversations.
 
-## Problem statement
+## The problem
 
 LLM requests are multi-step: validation, routing, embedding, retrieval, generation, sometimes search. Each step can be slow or fail, and costs are per token. A single "500 error" log line tells you nothing about which step broke or what it cost.
 
-## Learning objectives
-
-1. Choose the metrics that matter for AI requests.
-2. Emit structured, privacy-safe logs with a request ID.
-3. Measure time to first token and total latency.
-4. Estimate cost from token usage.
-5. Classify provider errors.
-
-## Core concepts
+## The basics
 
 - **Request ID**: a unique ID attached to every log line for one request, returned to the client in a header for support.
 - **Span/phase timing**: duration of each phase (retrieval, generation).
@@ -22,7 +12,7 @@ LLM requests are multi-step: validation, routing, embedding, retrieval, generati
 - **Error class**: quota/rate limit, timeout, provider error, validation error.
 - **Privacy by default**: log metadata about questions, not the questions themselves.
 
-## Technical explanation
+## How it works
 
 What this site's chat endpoint records per request:
 
@@ -49,7 +39,7 @@ cost ≈ inputTokens × inputPrice + outputTokens × outputPrice
 
 On free tiers the "price" is quota: track daily usage against the documented limits so you know how close you are.
 
-## Code example
+## In code
 
 A tiny structured logger:
 
@@ -85,7 +75,7 @@ if (part.type === "finish") {
 }
 ```
 
-## Production considerations
+## In production
 
 - **Structured JSON logs** are searchable in hosting dashboards (Vercel, for example).
 - **Sampling**: at high volume, sample detailed logs but keep counters for everything.
@@ -94,7 +84,7 @@ if (part.type === "finish") {
 - **Analytics vs logs**: product analytics (like Google Analytics) should receive coarse events only (for example "message sent", the mode, the message length), never the content.
 - **Retention**: keep logs only as long as you need them.
 
-## Trade-offs and alternatives
+## Trade-offs
 
 - **Console logs vs tracing platforms.** JSON logs are free and enough for a small app. OpenTelemetry-based tracing (and its emerging GenAI conventions) gives proper spans and dashboards at the cost of setup.
 - **Logging prompts vs privacy.** Full prompts make debugging easy but create a store of personal data. Logging metadata plus opt-in debug traces is a safer default.
@@ -108,7 +98,7 @@ if (part.type === "finish") {
 - Ignoring token usage until the bill arrives.
 - Sending free-text user input to analytics tools.
 
-## Key takeaways
+## In short
 
 - Measure per phase, per request, with a request ID.
 - Tokens are cost. Log them.

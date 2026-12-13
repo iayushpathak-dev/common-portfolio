@@ -1,10 +1,8 @@
-## Introduction
-
 Most of the web screens I build don't run in a normal browser tab. They run inside other companies' iOS and Android apps, in WebViews, on everything from a new iPhone to a five-year-old Android phone. Layouts that look perfect in desktop Chrome's device mode break there: bottom buttons hide behind the keyboard, content slides under the notch, the page bounces, and on some phones the CSS doesn't load at all.
 
 These are the rules we follow in our Next.js 16 + Tailwind CSS 4 app, and why each one exists.
 
-## Problem statement
+## The problem
 
 Mobile WebViews differ from desktop browsers in four ways that affect layout:
 
@@ -13,21 +11,14 @@ Mobile WebViews differ from desktop browsers in four ways that affect layout:
 3. **iOS and Android handle the keyboard differently.**
 4. **Old WebViews** don't support modern CSS features your framework may rely on.
 
-## Learning objectives
-
-1. Size full-screen layouts correctly on mobile.
-2. Handle safe areas without hardcoding pixel values.
-3. Keep inputs and bottom bars visible above the keyboard on iOS and Android.
-4. Ship Tailwind CSS 4 to WebViews older than it supports by default.
-
-## Core concepts
+## The basics
 
 - **`100vh` vs `100dvh`**: on mobile, `100vh` is the height with the toolbar hidden, so a `100vh` page is taller than the visible area. `dvh` follows the visible height.
 - **`viewport-fit=cover`** lets the page draw under the notch. `env(safe-area-inset-*)` tells you how much to pad.
 - **`interactive-widget=resizes-content`** makes Android shrink the layout when the keyboard opens. iOS ignores it and draws the keyboard over the page.
 - **`visualViewport`**: a browser API that reports the area actually visible, keyboard excluded.
 
-## Technical explanation
+## How it works
 
 ### 1. The viewport export
 
@@ -81,7 +72,7 @@ Our target is Chrome/Android WebView 88+ and iOS Safari 14+. Tailwind 4 puts its
 
 The fix: run Tailwind through PostCSS and add `@csstools/postcss-cascade-layers` after it. It removes `@layer` and keeps the layer order using selector specificity. We also set `browserslist` in `package.json`, which Next.js uses for both JS transpiling and CSS minification.
 
-## Code example
+## In code
 
 ```js
 // postcss.config.mjs
@@ -117,13 +108,13 @@ A form screen:
 </div>
 ```
 
-## Production considerations
+## In production
 
 - **Ask the native team for two settings.** Android: `windowSoftInputMode="adjustResize"`. iOS WKWebView: `scrollView.bounces = false` and `contentInsetAdjustmentBehavior = .never`, so the page handles the safe area itself.
 - **Test on real old devices.** Desktop device mode doesn't reproduce the keyboard, the toolbar or missing CSS features.
 - **Polyfills.** Next.js polyfills some newer JS (`Array.prototype.at`, `Object.hasOwn`). Newer APIs like `structuredClone` or `toSorted` need your own polyfill or must be avoided.
 
-## Trade-offs and alternatives
+## Trade-offs
 
 - **Tailwind 3** supports older browsers without the extra PostCSS plugin, but you lose Tailwind 4's CSS-first config and `@utility`.
 - **Fixed bottom bars** are simpler to write but need keyboard handling on iOS. A flex shell needs none.
@@ -136,7 +127,7 @@ A form screen:
 - `position: fixed` bottom buttons on iOS with no keyboard handling.
 - Shipping Tailwind 4 to old WebViews without removing `@layer`.
 
-## Key takeaways
+## In short
 
 - Size with `dvh` and a JavaScript fallback, never `100vh`.
 - Safe-area insets plus spacing, as utilities, on every screen.

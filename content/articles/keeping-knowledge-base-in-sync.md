@@ -1,8 +1,6 @@
-## Introduction
-
 A RAG assistant is only as good as its index. If I publish a new article and the vector database doesn't know about it, the assistant says "I don't have that information". If I unpublish a draft and its chunks stay in the index, the assistant can quote something I deliberately removed. These notes describe how to keep a knowledge base in sync with published content, and how the indexer for this site works.
 
-## Problem statement
+## The problem
 
 We need an indexing process that:
 
@@ -14,15 +12,7 @@ We need an indexing process that:
 - reports what it did and what failed,
 - can't be triggered by strangers.
 
-## Learning objectives
-
-1. Design deterministic IDs and content hashes for chunks.
-2. Compute a diff between desired and indexed state.
-3. Choose a trigger: deploy hook, CMS webhook, cron or manual.
-4. Protect an ingestion endpoint.
-5. Record indexing status and errors.
-
-## Core concepts
+## The basics
 
 **Desired state vs actual state.** The desired state is "every chunk of every published document right now". The actual state is what's in the vector store. Syncing means making actual equal desired, like a reconciliation loop.
 
@@ -30,7 +20,7 @@ We need an indexing process that:
 
 **Content hash.** A hash (for example SHA-256) of the chunk text plus the embedding model and settings. If the hash hasn't changed, the stored vector is still valid.
 
-## Technical explanation
+## How it works
 
 ```text
 1. Build desired chunks from published content ──► { id, hash, text, metadata }
@@ -57,7 +47,7 @@ Including the **embedding model name and dimensions** in the hash matters: if yo
 
 This site keeps content in the repository, so a GitHub Actions workflow calls a protected reindex endpoint after each successful production deployment. The same endpoint can be called manually.
 
-## Code example
+## In code
 
 The heart of the diff:
 
@@ -86,7 +76,7 @@ function authorised(req: Request) {
 }
 ```
 
-## Production considerations
+## In production
 
 - **Fail closed**: if the secret isn't configured, the endpoint should refuse every request.
 - **Partial failures**: embed in batches. If one batch fails, record the error and keep going so one bad document doesn't block the rest. Unchanged hashes make the next run retry only what failed.
@@ -95,7 +85,7 @@ function authorised(req: Request) {
 - **Status**: store the last run's counts, errors and time so you can see whether indexing worked.
 - **Don't assume**: publishing content doesn't update the index unless the trigger actually ran. Check the status record.
 
-## Trade-offs and alternatives
+## Trade-offs
 
 - **Full rebuild vs incremental sync.** Rebuilding is simplest and always correct, but re-embeds everything each time. Incremental sync is cheaper but needs hashes and deletes.
 - **Push (webhooks) vs pull (scheduled).** Webhooks are immediate but can be missed. Schedules are reliable but delayed. Many systems use both.
@@ -109,7 +99,7 @@ function authorised(req: Request) {
 - Re-embedding everything on every deploy and exhausting quotas.
 - Changing the embedding model without re-embedding old vectors.
 
-## Key takeaways
+## In short
 
 - Treat indexing as reconciliation between desired and actual state.
 - Deterministic IDs + content hashes = idempotent, cheap re-runs.
