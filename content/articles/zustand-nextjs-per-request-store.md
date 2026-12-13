@@ -1,29 +1,20 @@
-## Introduction
-
 Zustand's quick-start is one line: `export const useStore = create(...)`. In a Vite SPA that's perfect. Each browser tab loads the module once, so each user gets their own store.
 
 In a Next.js App Router app, the same line can show one user's data to another. When we set up client state in our Next.js 16 rebuild, we used the store factory + React Context pattern instead. This article explains the problem and the pattern.
 
-## Problem statement
+## The problem
 
 Client components in the App Router are also rendered **on the server** for the first HTML. The server is a long-running Node.js process that handles many users' requests. A module is loaded once per process, not once per request.
 
 So a store created at module level is **one object shared by every request on that server**. If request A puts a user into the store during render, request B, rendered a moment later for a different person, can read it.
 
-## Learning objectives
-
-1. Understand why module-level state is shared on the server.
-2. Create one Zustand store per request and per browser session.
-3. Read the store with selectors, without extra re-renders.
-4. Decide what belongs in a client store at all.
-
-## Core concepts
+## The basics
 
 - **Module scope**: code at the top level of a file runs once when the module is first imported. On the server, that's once per process.
 - **Store factory**: a function that creates a new store each time it's called (`createStore` from `zustand/vanilla`).
 - **Context provider**: a client component that calls the factory once (with `useState`) and shares that store with its subtree.
 
-## Technical explanation
+## How it works
 
 The unsafe version:
 
@@ -51,7 +42,7 @@ The safe version has three parts:
 
 What's left for Zustand is small: UI state shared by distant client components. We also decided not to persist the store. It lives in memory only.
 
-## Code example
+## In code
 
 ```js
 // store/app-store.js
@@ -96,13 +87,13 @@ const user = useAppStore((s) => s.user);
 
 The provider sits in `app/providers.js`, which the root layout wraps around the whole app, next to the React Query client. The `QueryClient` is created with `useState` for the same reason.
 
-## Production considerations
+## In production
 
 - **Pass only what the client needs** as `initState`. Anything you put there is serialized into the HTML.
 - **Never put tokens in client state.** Our backend token lives in the encrypted session cookie and is read only on the server.
 - **Use selectors.** `useAppStore((s) => s.user)` re-renders only when `user` changes. `useAppStore((s) => s)` re-renders on every change.
 
-## Trade-offs and alternatives
+## Trade-offs
 
 - **React Context alone** is enough for state that rarely changes. Zustand helps when many components read different slices of frequently changing state.
 - **URL state** (search params) is better for filters and tabs: it survives a reload and can be shared.
@@ -115,7 +106,7 @@ The provider sits in `app/providers.js`, which the root layout wraps around the 
 - Putting server data into Zustand and then hand-writing cache logic React Query already has.
 - Reading `localStorage` during render and getting hydration mismatches.
 
-## Key takeaways
+## In short
 
 - On the server, module-level state is shared between users.
 - Create one store per request with a factory and a context provider.

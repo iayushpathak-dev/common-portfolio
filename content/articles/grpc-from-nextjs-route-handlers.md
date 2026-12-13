@@ -1,29 +1,20 @@
-## Introduction
-
 Many websites talk to their backend over REST but have a few services, such as event tracking, that speak gRPC. Browsers can't call gRPC services directly, so a Next.js Route Handler sits in between: the page sends JSON, the server calls the gRPC method.
 
 The integration itself is straightforward. The gotcha is in the build: with one innocent-looking line, the standalone output can contain the **whole project**, source files and `.env` included. This article covers the gRPC setup and how to avoid that problem.
 
-## Problem statement
+## The problem
 
 - gRPC uses HTTP/2 framing and Protocol Buffers. Browsers can't speak it without a gRPC-Web proxy.
 - `@grpc/grpc-js` with `@grpc/proto-loader` reads `.proto` files **at runtime, by path**, instead of importing them.
 - Next.js's `output: "standalone"` copies only the files it can trace from your code into `.next/standalone`. A path built at runtime is something it can't trace exactly.
 
-## Learning objectives
-
-1. Call a gRPC service from a Next.js Route Handler.
-2. Load `.proto` files safely at runtime.
-3. Understand how Next.js output file tracing works, and how a dynamic path can make it include far too much.
-4. Ship `.proto` files with `outputFileTracingIncludes`.
-
-## Core concepts
+## The basics
 
 - **Route Handler**: a server-only HTTP endpoint in `app/api/.../route.js`. The `@grpc/grpc-js` package needs Node.js, so it runs in the Node runtime, not Edge.
 - **`proto-loader`**: parses a `.proto` file into a package definition that `grpc-js` turns into a client class.
 - **Output file tracing**: at build time, Next.js follows imports and static `fs` paths from each route to decide which files the standalone server needs.
 
-## Technical explanation
+## How it works
 
 ### The request flow
 
@@ -50,7 +41,7 @@ To be safe, Next.js's tracer has to assume a fully dynamic path under `process.c
 1. **Keep the lookup statically scoped.** Always join a fixed `"proto"` folder, and strip leading slashes, a `proto/` prefix and any `../` from the caller's value. The tracer now only sees paths under `./proto`, and traversal is blocked as a side effect.
 2. **Tell Next.js to ship that folder** for this route with `outputFileTracingIncludes`, because runtime reads aren't imports and won't be picked up otherwise.
 
-## Code example
+## In code
 
 ```js
 // lib/grpcClient.js
@@ -99,14 +90,14 @@ find .next/standalone -name ".env*" -o -name "*.proto" | head
 
 If `.env` shows up, something is tracing too widely.
 
-## Production considerations
+## In production
 
 - **Reuse clients.** Creating a client and parsing the proto on every request is slow. Cache the package definition and client per target at module level (they hold no user data, so sharing them across requests is fine).
 - **Deadlines.** Pass a deadline (`{ deadline: Date.now() + 3000 }`) so a slow gRPC server can't hold your Route Handler open.
 - **TLS between services.** `createInsecure()` is only acceptable inside a private network. Use `createSsl()` otherwise.
 - **Tracking must not block the user.** Fire-and-forget from the client, and respond quickly from the handler.
 
-## Trade-offs and alternatives
+## Trade-offs
 
 - **gRPC-Web with Envoy** lets the browser call gRPC (almost) directly, but adds a proxy to run, and you still need server-side validation.
 - **Generated static clients** (`protoc` with a JS/TS plugin) are imported like normal modules, so tracing just works and you get types. You need a code generation step.
@@ -119,7 +110,7 @@ If `.env` shows up, something is tracing too widely.
 - Never checking what's inside `.next/standalone` or the Docker image.
 - Creating a new gRPC client for every request.
 
-## Key takeaways
+## In short
 
 - Browsers talk JSON to a Route Handler. The Route Handler talks gRPC.
 - A fully dynamic `fs` path can make Next.js trace the entire project, secrets included.

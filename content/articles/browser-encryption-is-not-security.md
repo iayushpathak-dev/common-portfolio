@@ -1,10 +1,8 @@
-## Introduction
-
 A common pattern in frontend codebases is to encrypt API requests in the browser. The request body is AES-encrypted before `fetch`, the response is decrypted after it, and the key comes from an environment variable. In the network tab everything looks like random Base64, so it feels secure.
 
 It isn't. This article explains why, and what to do instead.
 
-## Problem statement
+## The problem
 
 The setup usually looks like this:
 
@@ -14,20 +12,13 @@ The setup usually looks like this:
 
 The goal is to stop people from reading or changing API traffic. The setup doesn't achieve that, and it adds cost.
 
-## Learning objectives
-
-1. Understand why a key shipped to the browser is not a secret.
-2. Know what HTTPS already protects and what it doesn't.
-3. Move encryption that's actually needed to the server.
-4. Decide what "safe" means for browser-visible data.
-
-## Core concepts
+## The basics
 
 - **Public env vars are inlined.** Next.js replaces every `process.env.NEXT_PUBLIC_*` with its value at build time. Vite does the same for `import.meta.env.VITE_*`. The key ends up as a string in a JavaScript file anyone can download.
 - **HTTPS (TLS)** already encrypts traffic between the browser and the server and stops it being changed in transit.
 - **The user is not the attacker you can hide from.** Anything the browser can decrypt, the person using that browser can decrypt too.
 
-## Technical explanation
+## How it works
 
 Ask what browser-side encryption protects against:
 
@@ -65,7 +56,7 @@ Browser → POST to your own API route                  (plain JSON over HTTPS)
 
 The key never leaves the server, so the user can't create a payload for someone else.
 
-## Code example
+## In code
 
 Before: key in a public env var, encrypted in the browser.
 
@@ -101,14 +92,14 @@ export function userHeaders({ user }) {
 
 `import "server-only"` makes the build fail if a client component ever imports this file.
 
-## Production considerations
+## In production
 
 - **Rotate any key that was ever public.** If a key shipped in a bundle, assume it's known. Moving it to the server doesn't make the old one secret again.
 - **Search old bundles for hardcoded tokens.** Default headers with static auth tokens or app keys in client code are the same problem as a public encryption key.
 - **Check Origin and use secure cookies.** Next.js checks `Origin` against `Host` for Server Actions. Keep session cookies `httpOnly`, `secure` and `SameSite=Lax`.
 - **The backend must still check ownership.** Encryption doesn't tell the backend whether the cart, order or booking id belongs to the user.
 
-## Trade-offs and alternatives
+## Trade-offs
 
 - **Request signing with a server-held key** (HMAC) proves a request came through your server. It only helps if the browser can't reach the backend directly.
 - **End-to-end encryption** (for example in a chat app) is a different case: the keys belong to the users and the server isn't supposed to read the messages.
@@ -121,7 +112,7 @@ export function userHeaders({ user }) {
 - Hardcoding fallback tokens or keys in client header helpers.
 - Taking `user_id` from a decrypted request body and trusting it.
 
-## Key takeaways
+## In short
 
 - A key the browser can use is a key the user has.
 - HTTPS protects the network. Server-side checks protect the data.

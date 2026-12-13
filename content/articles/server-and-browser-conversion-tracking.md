@@ -1,31 +1,22 @@
-## Introduction
-
 When landing pages and purchase funnels are paid for by ads, marketing needs every step tracked: page view, sign-up, checkout, purchase. Often they need it in several tools at once, such as Google Analytics 4, the Meta Pixel and Segment. Browser-only tracking loses events to ad blockers, iOS privacy features and users who close the tab right after paying.
 
 This article covers how to send the same events to several tools from one call, and how to add Meta's Conversions API on the server without counting conversions twice.
 
-## Problem statement
+## The problem
 
 - Each tool has its own API (`gtag`, `fbq`, `analytics.track`) and its own payload rules.
 - Campaign data (`gclid`, `utm_source`) arrives on the landing page but is needed on the purchase event, several pages and an OTP login later.
 - Browser events get blocked or lost when the page closes.
 - Sending personal data to an ad platform needs care: Meta expects email and phone **hashed**.
 
-## Learning objectives
-
-1. Send one event to several analytics tools with one call.
-2. Keep campaign attribution across a multi-step funnel.
-3. Send conversions from the server with Meta's Conversions API (CAPI).
-4. Deduplicate browser and server events.
-
-## Core concepts
+## The basics
 
 - **Conversions API (CAPI)**: Meta's server-to-server endpoint for events. It isn't affected by ad blockers.
 - **`event_id`**: an id you choose for each event. If the Pixel and CAPI send the same event name with the same `event_id`, Meta counts it once.
 - **`fbp` / `fbc`**: Meta's first-party cookies (browser id and click id). Sending them with server events lets Meta match the event to the ad click.
 - **Normalised hashing**: lowercase and trim, then SHA-256. Phone numbers converted to E.164 format (country code first, no spaces) before hashing.
 
-## Technical explanation
+## How it works
 
 ### 1. One call, three tools
 
@@ -56,7 +47,7 @@ The `event_id` should be **stable** for the same real-world event:
 
 For deduplication to work, the Pixel call in the browser must send the **same** id: `fbq("track", "Purchase", data, { eventID })`.
 
-## Code example
+## In code
 
 The client side, safe to call during navigation:
 
@@ -113,14 +104,14 @@ export async function trackMetaEvent({ event, eventId, user = {}, customData = {
 }
 ```
 
-## Production considerations
+## In production
 
 - **Consent.** Check your consent rules (and India's DPDP Act) before sending user data to ad platforms, hashed or not.
 - **Validate the Route Handler input.** The tracking route is public: allowlist event names and limit payload size, so nobody can send fake conversions.
 - **Use Meta's test event code** in a staging setup instead of turning tracking off completely, so the integration is tested before production.
 - **Don't log payloads.** Even hashed identifiers are personal data.
 
-## Trade-offs and alternatives
+## Trade-offs
 
 - **Google Tag Manager server-side** or a CDP like Segment can fan out events for you. That's less code, but one more paid service.
 - **Server-only tracking** is reliable but loses browser context (scroll, clicks) unless you send it explicitly.
@@ -133,7 +124,7 @@ export async function trackMetaEvent({ event, eventId, user = {}, customData = {
 - Random event ids on both the browser and server side, so nothing deduplicates.
 - Firing events from development and testing environments into the live ad account.
 
-## Key takeaways
+## In short
 
 - One tracking function, many destinations, each isolated by its own `try/catch`.
 - `sendBeacon` for events that happen right before navigation.

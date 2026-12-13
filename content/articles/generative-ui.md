@@ -1,26 +1,17 @@
-## Introduction
-
 Generative UI means a model's response is rendered as interactive components instead of a wall of text: a weather card, a comparison table, a booking form. For frontend engineers this is the most natural meeting point between UI work and AI. These are learning notes on how it works and how to keep it safe and maintainable.
 
-## Problem statement
+## The problem
 
 Some answers are better as UI: comparing three frameworks, showing a timeline, or asking the user to confirm an action. But letting a model generate arbitrary markup is unsafe and inconsistent with a design system. We need a controlled way for the model to choose *which* trusted component to show and *with what data*.
 
-## Learning objectives
-
-1. Explain the "model picks, app renders" pattern.
-2. Implement generative UI using tool calls and typed message parts.
-3. Keep components accessible and consistent with a design system.
-4. Handle loading, error and partial states.
-
-## Core concepts
+## The basics
 
 - **Component registry**: a fixed set of React components the model may use.
 - **Tool as UI intent**: each tool corresponds to a component. Its input schema is the component's props.
 - **Typed tool parts**: the client receives tool calls and results as message parts and renders the matching component.
 - **States**: a tool part can be streaming its input, waiting for output, complete, or errored, and each state needs UI.
 
-## Technical explanation
+## How it works
 
 ```text
 model ─► tool call "showProjectCard" { slug }  ─► server validates, loads data
@@ -30,7 +21,7 @@ client: message.parts ─► part.type === "tool-showProjectCard" ─► <Projec
 
 The model never writes JSX or HTML. It only chooses a tool and arguments. The application validates them and renders its own components.
 
-## Code example
+## In code
 
 Server: define a tool whose output is component data.
 
@@ -61,7 +52,7 @@ Client: render parts by type.
 
 Exact part type names and states depend on the SDK version. Check the installed version's documentation.
 
-## Production considerations
+## In production
 
 - **Allow-list data**: use enums or lookups so the model can only reference real records.
 - **Design system first**: generative components are ordinary components. They must follow the same tokens, spacing and accessibility rules.
@@ -70,7 +61,7 @@ Exact part type names and states depend on the SDK version. Check the installed 
 - **Persistence**: stored chats must re-render the same components later, so keep tool outputs serialisable and versioned.
 - **Fallbacks**: always include a text summary so the answer still makes sense if a component fails.
 
-## Trade-offs and alternatives
+## Trade-offs
 
 - **Generative UI vs Markdown.** Markdown tables and lists cover many cases with zero extra code. Components add interactivity at the cost of more surface to maintain.
 - **Tool-based vs streamed server components.** Streaming React Server Components from the model loop is powerful but couples UI tightly to the server. Tool parts rendered on the client keep a clean data contract.
@@ -83,7 +74,7 @@ Exact part type names and states depend on the SDK version. Check the installed 
 - Components that work only in light mode or on desktop.
 - Tool outputs that change shape between deploys and break stored chats.
 
-## Key takeaways
+## In short
 
 - The model picks. The application renders.
 - Tools double as component contracts.

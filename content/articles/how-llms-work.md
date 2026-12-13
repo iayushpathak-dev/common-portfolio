@@ -1,10 +1,8 @@
-## Introduction
-
 Most frontend engineers meet large language models (LLMs) through an API call: send text, get text back. That works until a response gets cut off, a long chat suddenly "forgets" its beginning, or the bill is ten times higher than expected. All three problems come from the same three ideas: **tokens**, **context windows** and **inference**.
 
 These are my learning notes on those ideas, written from the point of view of someone building UIs on top of LLMs rather than training them.
 
-## Problem statement
+## The problem
 
 If you treat an LLM as a black box that takes a string, you can't reason about:
 
@@ -13,17 +11,7 @@ If you treat an LLM as a black box that takes a string, you can't reason about:
 - why streaming starts quickly but the full answer takes seconds,
 - why the model sometimes gives a different answer to the same question.
 
-## Learning objectives
-
-After reading this you should be able to:
-
-1. Explain what a token is and estimate token counts.
-2. Explain what a context window is and what happens when you exceed it.
-3. Describe how a model generates text one token at a time.
-4. Explain temperature and why outputs are non-deterministic.
-5. Connect these ideas to cost, latency and UX decisions.
-
-## Core concepts
+## The basics
 
 **Token.** Models don't read characters or words. They read tokens, which are chunks of text from a fixed vocabulary. Common English words are often one token. Rare words, code and many non-English scripts are split into several. A rough rule for English is about **4 characters per token**, but always measure with the provider's token counter.
 
@@ -33,7 +21,7 @@ After reading this you should be able to:
 
 **Sampling.** At each step the model outputs a probability for every token in its vocabulary. Settings like **temperature** and **top-p** control how a token is picked from that distribution.
 
-## Technical explanation
+## How it works
 
 ### From text to tokens
 
@@ -64,7 +52,7 @@ Temperature rescales the probabilities before sampling. Low temperature makes th
 
 Everything you send counts: the system instructions, every previous chat message, retrieved documents and tool results, plus the tokens the model will generate. When a conversation grows past the limit, something must be dropped or summarised, either by you or by the provider (often with an error).
 
-## Code example
+## In code
 
 Estimating whether a request will fit before sending it, and capping the output:
 
@@ -97,7 +85,7 @@ const result = streamText({
 
 The 4-characters rule is only an estimate. Use the provider's token-counting endpoint when accuracy matters.
 
-## Production considerations
+## In production
 
 - **Cost** is roughly input tokens × input price + output tokens × output price. Output tokens are usually more expensive.
 - **Latency** grows with prompt length (prefill) and answer length (decode). Stream responses so users see progress.
@@ -105,7 +93,7 @@ The 4-characters rule is only an estimate. Use the provider's token-counting end
 - **History**: trim or summarise old messages instead of sending the whole conversation forever.
 - **Logging**: record token usage per request. It's the main driver of cost.
 
-## Trade-offs and alternatives
+## Trade-offs
 
 - **Bigger context window vs retrieval.** Sending everything is simple but slow and expensive. Retrieving only relevant passages (RAG) keeps prompts small.
 - **Smaller vs larger models.** Small models are cheaper and faster, large ones reason better. Many products route easy requests to small models.
@@ -119,7 +107,7 @@ The 4-characters rule is only an estimate. Use the provider's token-counting end
 - Assuming temperature 0 means perfectly deterministic output.
 - Assuming a long context window means the model uses all of it equally well. Information in the middle of very long prompts can be used less reliably.
 
-## Key takeaways
+## In short
 
 - Models work in tokens. Measure cost, limits and latency in tokens.
 - The context window covers input and output together.

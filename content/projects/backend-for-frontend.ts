@@ -30,7 +30,7 @@ export const backendForFrontend: Project = {
       "Browsers can't call gRPC, shouldn't see backend URLs or keys, and shouldn't have to deal with each API's quirks. Every partner also needs its own UI behaviour from the same screens.",
     contribution: `I built the BFF layer in the website with Next.js Route Handlers:
 
-- One entry point: the browser asks for data by name, and the server works out which backend to call and which credentials to add, so pages never know where data comes from.
+- One entry point: the browser asks for data by name, and the server works out which backend to call, so pages never know where data comes from.
 - Filtered responses: responses from older APIs are trimmed on the server, so the UI gets only the fields it uses.
 - Per-partner UI config: config for each partner is added on top of the API data, so the same screens show the right branding, steps and options for each partner.
 - Third-party APIs: services like maps, bot protection and file uploads are wrapped on the server. Keys stay on the server, and each response is **reshaped into our own format**, so the UI doesn't depend on any vendor's response shape.
@@ -39,7 +39,6 @@ export const backendForFrontend: Project = {
 Web / partner apps ──HTTP──► BFF (Next.js Route Handlers)
                                │
                                ├─ backend APIs
-                               │     ├─ credentials added on the server
                                │     ├─ responses trimmed to what the UI needs
                                │     └─ per-partner UI config merged in
                                │

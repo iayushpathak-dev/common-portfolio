@@ -1,20 +1,10 @@
-## Introduction
-
 A chat UI looks simple: a list of messages and a text box. In practice an AI chat has states that ordinary forms don't: responses arrive token by token, users want to stop generation halfway, answers contain Markdown and source links, and failures happen mid-stream. These notes cover how I structure an AI chat interface in React and Next.js, using the assistant on this site as the running example.
 
-## Problem statement
+## The problem
 
 A naive implementation (send a request, wait, render the reply) produces a UI that feels frozen for several seconds, can't be cancelled, loses context on refresh and shows raw errors. We need a design that handles streaming, cancellation, retries, rich content and persistence.
 
-## Learning objectives
-
-1. Model chat state as messages made of typed parts.
-2. Handle the request lifecycle: idle, submitted, streaming, error.
-3. Stream responses from a Next.js Route Handler.
-4. Support stop, retry and keyboard shortcuts accessibly.
-5. Render Markdown and citations safely.
-
-## Core concepts
+## The basics
 
 **Message parts.** Instead of one text string, each message holds an array of parts: text, source links, tool calls, files. This lets one answer contain text *and* citations without string parsing.
 
@@ -22,7 +12,7 @@ A naive implementation (send a request, wait, render the reply) produces a UI th
 
 **Server-Sent Events (SSE).** The server keeps the HTTP response open and writes small events as they're produced. The browser appends them to the message.
 
-## Technical explanation
+## How it works
 
 The Vercel AI SDK splits the problem in two:
 
@@ -37,7 +27,7 @@ The Vercel AI SDK splits the problem in two:
 
 Each SSE event updates the last assistant message, and React re-renders it.
 
-## Code example
+## In code
 
 A minimal client:
 
@@ -105,7 +95,7 @@ export async function POST(req: Request) {
 
 On this site the chat is split into small components: a sidebar with saved chats, the message list, a composer with source-mode selection, and an insights panel. Chats are saved to `localStorage` after each completed answer, so nothing personal is stored on the server.
 
-## Production considerations
+## In production
 
 - **Validate input on the server** (message count, text length, allowed modes). The client is not a security boundary.
 - **Rate-limit** the endpoint. Every request costs money.
@@ -115,7 +105,7 @@ On this site the chat is split into small components: a sidebar with saved chats
 - **Render Markdown safely**: use a renderer that doesn't execute raw HTML, and open model-provided links in a new tab with `rel="noreferrer"`.
 - **Persistence**: decide whether chats live on the client (private, simple) or the server (cross-device, but now you store user data).
 
-## Trade-offs and alternatives
+## Trade-offs
 
 - **SDK vs hand-written SSE.** The SDK handles the stream protocol, parts and status. Writing it yourself gives full control but means re-implementing reconnection and part merging.
 - **Client vs server persistence.** `localStorage` is private and free but per-device. A database enables history across devices but needs auth and data retention rules.
@@ -129,7 +119,7 @@ On this site the chat is split into small components: a sidebar with saved chats
 - Rendering model output with `dangerouslySetInnerHTML`.
 - Showing the raw error message from the provider to users.
 
-## Key takeaways
+## In short
 
 - Treat chat as a state machine with streaming as a first-class state.
 - Use typed message parts for text, sources and tools.

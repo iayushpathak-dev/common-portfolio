@@ -1,10 +1,8 @@
-## Introduction
-
 In the old React PWA I worked on, every API call looked the same: a `useEffect`, a loading flag, a request helper and a `setState`. When we rebuilt that app on Next.js 16, the first real design decision was not about components or styling. It was about **where each piece of data should be loaded**. Next.js gives you three tools for it: Server Components, Server Actions and Route Handlers. Picking the wrong one works in development and causes problems in production.
 
 This article is the rule we wrote down for the rebuild, and the bug that taught us why it matters.
 
-## Problem statement
+## The problem
 
 With the App Router, the same data can be fetched in several ways, and all of them seem to work:
 
@@ -14,20 +12,13 @@ With the App Router, the same data can be fetched in several ways, and all of th
 
 Without a rule, a team ends up mixing them: reads inside Server Actions, page data fetched from the browser after hydration, writes going through a public JSON endpoint. The result is extra requests, flashing loaders and an API surface that is hard to secure.
 
-## Learning objectives
-
-1. Know which of the three tools fits each kind of data.
-2. Understand why Server Actions should not be used for reads.
-3. See how a Server Action that sets a cookie and returns can trigger extra backend calls.
-4. Apply the same security checks to all three paths.
-
-## Core concepts
+## The basics
 
 - **Server Component**: runs on the server for every request (or at build time). It can call the backend directly. The browser never sees the request.
 - **Server Action**: a `"use server"` function that the browser calls with a POST. Next.js runs actions from one client **one at a time**, so they are slow for anything parallel.
 - **Route Handler**: a normal HTTP endpoint in `app/api/.../route.js`. A client component can call it as often as it wants, which is what client-side caching libraries like React Query need.
 
-## Technical explanation
+## How it works
 
 The rule we use:
 
@@ -54,7 +45,7 @@ In the network log, the cart endpoint was being called twice and the plan endpoi
 
 The fix was to end the action with a server `redirect()` instead of returning and navigating on the client. The redirect is part of the action's response, so Next.js renders only the destination page once.
 
-## Code example
+## In code
 
 A read on page open, in a Server Component:
 
@@ -100,13 +91,13 @@ const query = useInfiniteQuery({
 });
 ```
 
-## Production considerations
+## In production
 
 - **Count your calls.** We set a budget per flow (for example, the cart is fetched once, on the checkout page). A dev-only log of every backend call makes regressions obvious.
 - **Server Actions are public endpoints.** Anyone can call them with any arguments. Validate every argument (ids as numbers or short strings, never objects) and never accept tokens from the client.
 - **Route Handlers need an allowlist.** If one endpoint forwards to many backend services, only allow the services and params the browser actually needs.
 
-## Trade-offs and alternatives
+## Trade-offs
 
 - **Everything in Server Components** gives the fastest first paint, but every filter change becomes a full navigation.
 - **Everything through React Query** feels familiar to SPA developers, but the first render always shows a loader and the browser sees every request.
@@ -119,7 +110,7 @@ const query = useInfiniteQuery({
 - Trusting a `user_id` sent from the browser instead of reading it from the session.
 - Fetching page-open data with React Query instead of passing it as `initialData`.
 
-## Key takeaways
+## In short
 
 - Server Components for page-open data, Server Actions for writes, Route Handlers + React Query for user-driven reads.
 - End a cookie-setting Server Action with `redirect()`.

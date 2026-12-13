@@ -1,27 +1,17 @@
-## Introduction
-
 Retrieval-Augmented Generation (RAG) gives a language model the specific documents it needs at question time, instead of hoping the answer is somewhere in its training data. These notes walk through RAG step by step, from raw documents to an answer with citations, following the pipeline used by this site's assistant.
 
-## Problem statement
+## The problem
 
 A general model knows nothing about my projects and will confidently invent plausible details if asked. Fine-tuning a model on my portfolio is expensive, slow to update and still doesn't produce citations. We want answers that are grounded in specific, current documents and say "I don't know" when the documents don't cover the question.
 
-## Learning objectives
-
-1. Describe the two RAG phases: indexing and querying.
-2. Chunk documents sensibly and keep source metadata.
-3. Retrieve with top-K and a relevance threshold.
-4. Build a grounded prompt that resists instructions hidden in documents.
-5. Return citations and handle "no relevant context".
-
-## Core concepts
+## The basics
 
 - **Indexing** (offline): load documents → split into chunks → embed → store with metadata.
 - **Querying** (online): embed the question → retrieve similar chunks → build a prompt → generate → cite.
 - **Grounding**: the model answers from supplied context and says so when the context is insufficient.
 - **Chunk**: a passage small enough to be specific, large enough to make sense on its own.
 
-## Technical explanation
+## How it works
 
 ### 1. Prepare documents
 
@@ -52,7 +42,7 @@ question ─► embed ─► vector search (topK, filter) ─► threshold ─�
      └──────────────────────────────────────────────► prompt ─► stream ─► + sources
 ```
 
-## Code example
+## In code
 
 A compact version of the query side:
 
@@ -82,7 +72,7 @@ ${context.map((c) => `<document title="${c.metadata.title}" url="${c.metadata.ur
 }
 ```
 
-## Production considerations
+## In production
 
 - **Idempotent indexing**: deterministic IDs plus content hashes so re-running only updates what changed.
 - **Deletions**: when a document is unpublished or removed, delete its chunks too.
@@ -91,7 +81,7 @@ ${context.map((c) => `<document title="${c.metadata.title}" url="${c.metadata.ur
 - **Prompt injection**: retrieved text is untrusted input. Delimit it and never let it change tools or permissions.
 - **Observability**: log route, retrieval time, chunk count and token usage, not the raw question.
 
-## Trade-offs and alternatives
+## Trade-offs
 
 - **RAG vs fine-tuning.** RAG updates instantly and cites sources. Fine-tuning changes style and behaviour but is poor at injecting fresh facts.
 - **RAG vs long context.** Stuffing everything into a long prompt works for tiny corpora but costs more per request and gives no relevance signal.
@@ -105,7 +95,7 @@ ${context.map((c) => `<document title="${c.metadata.title}" url="${c.metadata.ur
 - Random chunk IDs, which create duplicates on every re-index.
 - Indexing drafts or private notes.
 
-## Key takeaways
+## In short
 
 - RAG = index offline, retrieve and ground online.
 - Chunk by structure, keep metadata, use stable IDs.

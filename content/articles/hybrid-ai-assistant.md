@@ -1,28 +1,19 @@
-## Introduction
-
 A portfolio assistant gets three kinds of questions: about me ("What did you build at Fitpass?"), about technology in general ("How does ISR work?"), and about things that change ("What's new in the latest Next.js?"). Each needs a different source. These notes explain how a hybrid assistant chooses between **personal retrieval (RAG)**, **web search** and **abstention** (declining to answer), and how this site first implemented that choice.
 
 **Update (November 2026):** I later removed web search from this site's assistant. It now answers only from my own published content, and when it adds general technical knowledge it says so. The routing ideas below still apply to any assistant that does use web search.
 
-## Problem statement
+## The problem
 
 If the assistant always searches the web, it may "find" details about someone else with my name. If it never searches, it gives outdated answers about frameworks. If it always answers, it will eventually make things up. We need routing rules that pick the right source and a clear path for saying "I don't know".
 
-## Learning objectives
-
-1. Classify questions into intents and scope.
-2. Decide when to use RAG, web search, both or neither.
-3. Enforce routing in application code, not only in prompts.
-4. Design a useful "no answer" response.
-
-## Core concepts
+## The basics
 
 - **Intent**: what kind of question it is: personal, general technical, current/external, out of scope.
 - **Route**: which sources are allowed for that intent.
 - **Abstention**: an explicit, helpful refusal when evidence is missing, which is better than a fluent guess.
 - **Evidence rule**: personal facts may come *only* from my published content.
 
-## Technical explanation
+## How it works
 
 The router runs before any model call:
 
@@ -47,7 +38,7 @@ Signals the router uses on this site:
 
 The source mode chosen in the UI (Auto, My Knowledge, Web) narrows what's allowed: "My Knowledge" never searches the web.
 
-## Code example
+## In code
 
 A simplified router:
 
@@ -70,7 +61,7 @@ export function route(question: string, mode: "auto" | "knowledge" | "web", isTe
 
 On the real site, an out-of-scope verdict is reconsidered if retrieval finds strongly matching portfolio content, because keyword lists are never complete.
 
-## Production considerations
+## In production
 
 - **Enforce in code**: tools like web search are only *given* to the model on routes that allow them. A prompt that says "don't search" is not a control.
 - **Abstain without the model**: when personal retrieval finds nothing, return a fixed message. A model asked to "say you don't know" may still improvise.
@@ -78,7 +69,7 @@ On the real site, an out-of-scope verdict is reconsidered if retrieval finds str
 - **Search failures**: quotas and outages happen. Fall back clearly instead of failing silently.
 - **Test the router** with a table of questions and expected routes.
 
-## Trade-offs and alternatives
+## Trade-offs
 
 - **Rules vs an LLM classifier.** Rules are fast, free, deterministic and easy to test, but brittle. An LLM classifier handles phrasing better at the cost of latency, money and occasional misroutes. A common middle ground is rules first, model only for ambiguous cases.
 - **Let the model decide when to search (tool choice) vs decide in code.** Letting the model call a search tool is flexible, but in code you can guarantee personal questions never reach the web.
@@ -91,7 +82,7 @@ On the real site, an out-of-scope verdict is reconsidered if retrieval finds str
 - Treating "no retrieved context" as a reason to answer from general knowledge for personal questions.
 - Not telling users which source an answer used.
 
-## Key takeaways
+## In short
 
 - Different questions need different sources. Decide which in code.
 - Personal facts come only from published personal content.
