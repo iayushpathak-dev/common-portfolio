@@ -347,7 +347,7 @@ export const ARTICLES: Article[] = [
       { title: "Next.js: cookies", url: "https://nextjs.org/docs/app/api-reference/functions/cookies" },
       { title: "TanStack Query: Infinite Queries", url: "https://tanstack.com/query/latest/docs/framework/react/guides/infinite-queries" },
     ],
-    relatedProjects: ["project-fitpass-corporate-pwa"],
+    relatedProjects: ["project-partner-web-app"],
     relatedArticles: ["article-porting-vite-pwa-to-nextjs-16", "article-zustand-nextjs-per-request-store"],
   }),
   article({
@@ -386,7 +386,7 @@ export const ARTICLES: Article[] = [
       { title: "Next.js: Migrating from Vite", url: "https://nextjs.org/docs/app/guides/migrating/from-vite" },
       { title: "Auth.js: Credentials provider", url: "https://authjs.dev/getting-started/authentication/credentials" },
     ],
-    relatedProjects: ["project-fitpass-corporate-pwa"],
+    relatedProjects: ["project-partner-web-app"],
     relatedArticles: ["article-nextjs-16-data-loading-rule", "article-security-reviewing-my-nextjs-app"],
   }),
   article({
@@ -406,7 +406,7 @@ export const ARTICLES: Article[] = [
       { title: "Auth.js: Session strategies", url: "https://authjs.dev/concepts/session-strategies" },
       { title: "OWASP Top 10", url: "https://owasp.org/www-project-top-ten/" },
     ],
-    relatedProjects: ["project-fitpass-corporate-pwa"],
+    relatedProjects: ["project-partner-web-app"],
     relatedArticles: ["article-browser-encryption-is-not-security", "article-nextjs-16-data-loading-rule"],
   }),
   article({
@@ -425,7 +425,7 @@ export const ARTICLES: Article[] = [
       { title: "Zustand: Setup with Next.js", url: "https://zustand.docs.pmnd.rs/guides/nextjs" },
       { title: "TanStack Query: Advanced Server Rendering", url: "https://tanstack.com/query/latest/docs/framework/react/guides/advanced-ssr" },
     ],
-    relatedProjects: ["project-fitpass-corporate-pwa"],
+    relatedProjects: ["project-partner-web-app"],
     relatedArticles: ["article-nextjs-16-data-loading-rule"],
   }),
   article({
@@ -446,7 +446,7 @@ export const ARTICLES: Article[] = [
       { title: "Next.js: generateViewport", url: "https://nextjs.org/docs/app/api-reference/functions/generate-viewport" },
       { title: "PostCSS Cascade Layers", url: "https://github.com/csstools/postcss-plugins/tree/main/plugins/postcss-cascade-layers" },
     ],
-    relatedProjects: ["project-native-app-webview-integration", "project-fitpass-corporate-pwa"],
+    relatedProjects: ["project-native-app-webview-integration", "project-partner-web-app"],
     relatedArticles: [],
   }),
   article({

@@ -64,7 +64,7 @@ Exact part type names and states depend on the SDK version. Check the installed 
 ## Trade-offs
 
 - **Generative UI vs Markdown.** Markdown tables and lists cover many cases with zero extra code. Components add interactivity at the cost of more surface to maintain.
-- **Tool-based vs streamed server components.** Streaming React Server Components from the model loop is powerful but couples UI tightly to the server. Tool parts rendered on the client keep a clean data contract.
+- **Tool-based vs streamed server components.** Streaming React Server Components from the model loop is flexible, but it couples UI tightly to the server. Tool parts rendered on the client keep a clean data contract.
 - **Model-chosen vs rule-chosen UI.** Sometimes simple rules ("if the answer cites three projects, show cards") are more predictable than letting the model decide.
 
 ## Common mistakes

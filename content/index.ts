@@ -5,10 +5,10 @@ import { backendForFrontend } from "@/content/projects/backend-for-frontend"
 import { claudeCodeWorkflow } from "@/content/projects/claude-code-workflow"
 import { configurableCorporateJourneys } from "@/content/projects/configurable-corporate-journeys"
 import { feedbackSolution } from "@/content/projects/feedback-solution"
-import { fitfeastWebview } from "@/content/projects/fitfeast-webview"
-import { fitpassCorporatePwa } from "@/content/projects/fitpass-corporate-pwa"
-import { fitpassWebsiteRendering } from "@/content/projects/fitpass-website-rendering"
-import { fitshop } from "@/content/projects/fitshop"
+import { nutritionCoachingWebview } from "@/content/projects/nutrition-coaching-webview"
+import { partnerWebApp } from "@/content/projects/partner-web-app"
+import { marketingWebsiteRendering } from "@/content/projects/marketing-website-rendering"
+import { ecommerceStore } from "@/content/projects/ecommerce-store"
 import { livenessVerification } from "@/content/projects/liveness-verification"
 import { marketingLandingPages } from "@/content/projects/marketing-landing-pages"
 import { nativeAppWebviewIntegration } from "@/content/projects/native-app-webview-integration"
@@ -19,13 +19,13 @@ export type { Article, Project } from "@/content/types"
 
 /** Display order on the Projects page. */
 export const PROJECTS: Project[] = [
-  fitpassCorporatePwa,
+  partnerWebApp,
   backendForFrontend,
-  fitpassWebsiteRendering,
+  marketingWebsiteRendering,
   nutritionDashboard,
-  fitfeastWebview,
+  nutritionCoachingWebview,
   aiPortfolioAssistant,
-  fitshop,
+  ecommerceStore,
   livenessVerification,
   abdmAbhaIntegration,
   configurableCorporateJourneys,

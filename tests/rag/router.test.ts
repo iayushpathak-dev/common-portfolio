@@ -8,7 +8,7 @@ const cases: [string, Intent][] = [
   ["Tell me about your experience", "personal"],
   ["Has Ayush worked with gRPC?", "personal"],
   ["What are his strongest skills?", "personal"],
-  ["How did the Partners Studio PWA work offline?", "personal"],
+  ["How did the Partner Web App work offline?", "personal"],
   ["Is he available to hire?", "personal"],
   ["Explain the BFF architecture you built", "personal"],
   // Hinglish personal questions

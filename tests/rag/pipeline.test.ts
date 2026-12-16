@@ -235,7 +235,7 @@ describe("runChat: failures and observability", () => {
     })
     const primary = failingModel(busy)
     const backup = textModel("Answer from the fallback model.")
-    const store = stubStore([chunk("project-fitshop", 0.9)])
+    const store = stubStore([chunk("project-ecommerce-store", 0.9)])
     const deps: ChatDeps = {
       models: () => ({ model: primary, tools: {}, fallback: { model: backup, tools: {} } }),
       retrieval: { embedder: createFakeEmbedder().embedder, store },
@@ -245,7 +245,7 @@ describe("runChat: failures and observability", () => {
     const res = await ask(deps, "What did you build on FITSHOP?")
     expect(res.text).toBe("Answer from the fallback model.")
     expect(res.error).toBeUndefined()
-    expect(res.sources).toEqual(["https://ayushpathak.co.in/project-fitshop"])
+    expect(res.sources).toEqual(["https://ayushpathak.co.in/project-ecommerce-store"])
     expect(primary.doStreamCalls).toHaveLength(1) // not retried
     expect(res.log.fallback).toBe("provider")
   })
@@ -303,7 +303,7 @@ describe("runChat: unanswered question log", () => {
 
     await ask(setup({ matches: [chunk("project-x", 0.3)], questions: store }).deps, "Give me a pasta recipe")
     await ask(setup({ matches: [], questions: store }).deps, "What is your notice period?")
-    await ask(setup({ matches: [chunk("project-fitshop", 0.9)], questions: store }).deps, "Tell me about your Fitshop work")
+    await ask(setup({ matches: [chunk("project-ecommerce-store", 0.9)], questions: store }).deps, "Tell me about your Fitshop work")
     await ask(setup({ questions: store }).deps, "hello")
 
     const saved = [...pending.values()].map((p) => [p.question, p.route])

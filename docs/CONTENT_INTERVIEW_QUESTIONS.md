@@ -79,7 +79,7 @@ _(no answer written yet)_
 
 ### Fitpass Corporate PWA
 
-Source: `content/projects/fitpass-corporate-pwa.ts`
+Source: `content/projects/partner-web-app.ts`
 
 **How does a service worker enable offline support?**
 It intercepts network requests from the page. On install it can pre-cache the app shell, and on fetch it can answer from Cache Storage when the network fails, so the app still loads offline.
@@ -95,7 +95,7 @@ _(no answer written yet)_
 
 ### Fitpass Website and Rendering Strategies
 
-Source: `content/projects/fitpass-website-rendering.ts`
+Source: `content/projects/marketing-website-rendering.ts`
 
 **How do you decide between SSR, SSG, ISR and CSR for a page?**
 Ask how often the data changes, whether it's personalised, and how important SEO is. Static or ISR for public pages that change occasionally, SSR for per-request or personalised data, CSR for interactive areas behind login where SEO doesn't matter.
@@ -111,7 +111,7 @@ _(no answer written yet)_
 
 ### Fitshop
 
-Source: `content/projects/fitshop.ts`
+Source: `content/projects/ecommerce-store.ts`
 
 **What's the difference between a Server Component and a Client Component?**
 Server Components render only on the server, can access data directly and ship no JavaScript for themselves. Client Components ('use client') hydrate in the browser and can use state, effects and event handlers.

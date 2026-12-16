@@ -43,7 +43,7 @@ export const TECH_NOTES: FaqEntry[] = [
     variants: ["SSR vs SSG vs ISR", "rendering strategies in Next.js", "When to use ISR?", "server side rendering vs static"],
     answer:
       "SSG builds the HTML once at build time, so it is the fastest and cheapest, but it is only as fresh as the last build. ISR is static too, but a page can be rebuilt after a time limit or on demand, so content updates go live without a full deploy. SSR builds the HTML on every request, which you need for personalised or always fresh pages. CSR sends a shell and renders in the browser, which is fine for dashboards behind a login but weak for SEO. At FITPASS I picked per page on fitpass.co.in: static or ISR for marketing and SEO pages, with webhook-triggered ISR so CMS changes show up without a rebuild, and SSR or CSR only where the data is per user.",
-    href: "/projects/fitpass-website-rendering",
+    href: "/projects/marketing-website-rendering",
     tags: ["Tech notes", "Next.js", "Rendering"],
   },
   {
@@ -79,7 +79,7 @@ export const TECH_NOTES: FaqEntry[] = [
     variants: ["How to improve LCP", "reduce CLS", "improve INP", "Next.js performance tips", "web performance optimisation"],
     answer:
       "For LCP, make the hero image load first (`fetchPriority=\"high\"` or `priority` on `next/image`), serve it from a CDN in a modern format and keep the HTML static where you can. For CLS, reserve space with fixed sizes or aspect ratios for images and banners, and load fonts with `next/font`. For INP, ship less JavaScript: keep components on the server, lazy load below-the-fold parts with `next/dynamic`, and avoid long tasks in click handlers. On fitpass.co.in this got real-user Core Web Vitals to pass on mobile and desktop, with LCP around 1.6 seconds and CLS at 0 on mobile.",
-    href: "/projects/fitpass-website-rendering",
+    href: "/projects/marketing-website-rendering",
     tags: ["Tech notes", "Next.js", "Performance"],
   },
   {

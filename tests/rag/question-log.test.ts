@@ -4,7 +4,7 @@ import { faqDocument } from "@/lib/rag/documents"
 import { parseAdminAction, questionId, recordUnanswered, redactQuestion, type QuestionStore } from "@/lib/rag/question-log"
 import { createMemoryQuestionStore } from "../helpers/fakes"
 
-const PAGES = ["/about", "/projects/fitshop"]
+const PAGES = ["/about", "/projects/ecommerce-store"]
 
 describe("redactQuestion", () => {
   it("removes emails, links and long numbers", () => {

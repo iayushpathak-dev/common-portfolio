@@ -92,7 +92,7 @@ export const FAQ: FaqEntry[] = [
     variants: ["Which project are you most proud of?", "Best project?", "What is your biggest project?"],
     answer:
       "Partner Studio is the biggest: the app 20+ corporate and insurance partners open inside their own apps, which I'm moving to a server-first Next.js 16 architecture with server-only login, Server Actions and a locked-down BFF. The B2B2C partner funnels are another one I'm proud of: I designed the config-driven system and built all 20 partner funnels on it.",
-    href: "/projects/fitpass-corporate-pwa",
+    href: "/projects/partner-web-app",
     tags: ["Projects"],
   },
   {
@@ -101,7 +101,7 @@ export const FAQ: FaqEntry[] = [
     variants: ["Tell me about the FITPASS website", "What was your role on fitpass.co.in?", "fitpass.co.in architecture"],
     answer:
       "The website runs on the Next.js App Router with 200+ server-rendered routes. I built API-driven SEO (metadata, canonicals, JSON-LD, sitemaps), studio and city pages from a catch-all route, performance work for LCP and zero layout shift, multi-channel analytics (GA4, Meta Pixel, Segment, server-side Meta CAPI) and a containerised standalone deployment.",
-    href: "/projects/fitpass-website-rendering",
+    href: "/projects/marketing-website-rendering",
     tags: ["Website", "SEO", "Performance"],
   },
   {
@@ -110,7 +110,7 @@ export const FAQ: FaqEntry[] = [
     variants: ["Lighthouse score?", "Core Web Vitals?", "How is the website performance?"],
     answer:
       "On PageSpeed Insights (23 Nov 2026) the homepage passed Core Web Vitals for real users on both mobile and desktop: LCP 1.6 s, INP 110 ms and CLS 0 on mobile. LCP 1.3 s, INP 69 ms and CLS 0 on desktop. Lighthouse scored SEO 100, Best Practices 100 and Accessibility 96.",
-    href: "/projects/fitpass-website-rendering",
+    href: "/projects/marketing-website-rendering",
     tags: ["Performance"],
   },
   {
@@ -119,7 +119,7 @@ export const FAQ: FaqEntry[] = [
     variants: ["Which rendering strategy do you use?", "When do you use SSR vs SSG?"],
     answer:
       "I decide per page by how often the data changes and whether it depends on the user or location. On fitpass.co.in, studio, city and listing pages depend on location cookies, the logged-in user and backend data that changes often, so they render on the server per request. Static or incrementally regenerated pages are faster and cheaper, but they need a revalidation plan and can't depend on cookies.",
-    href: "/projects/fitpass-website-rendering",
+    href: "/projects/marketing-website-rendering",
     tags: ["Next.js", "Rendering"],
   },
   {
@@ -146,7 +146,7 @@ export const FAQ: FaqEntry[] = [
     variants: ["What is the corporate partner app?", "Tell me about Partners Studio", "Corporate app inside partner apps"],
     answer:
       "Partner Studio is the FITPASS app that corporate and insurance partners open inside their own apps: gym bookings, QR check-in, doctor consultations, health checkups, face-scan health reports and membership upgrades. It's used by 20+ partners. The new version runs on Next.js 16 with server-only Auth.js login, Server Components for reads, Server Actions for writes and an allowlisted BFF.",
-    href: "/projects/fitpass-corporate-pwa",
+    href: "/projects/partner-web-app",
     tags: ["Partner Studio", "Next.js 16"],
   },
   {
@@ -155,7 +155,7 @@ export const FAQ: FaqEntry[] = [
     variants: ["When do you use Server Actions?", "App Router data fetching approach"],
     answer:
       "In Partner Studio I use three rules: data needed when a page opens comes from Server Components. Every write is a Server Action that checks the session and validates inputs. And only reads after the page opens (load more, search, filters) go through TanStack Query and the BFF.",
-    href: "/projects/fitpass-corporate-pwa",
+    href: "/projects/partner-web-app",
     tags: ["Next.js", "Server Actions"],
   },
   {
@@ -164,7 +164,7 @@ export const FAQ: FaqEntry[] = [
     variants: ["How do you keep your apps secure?", "Auth approach?"],
     answer:
       "In Partner Studio, login happens only on the server with Auth.js and the session lives in an encrypted httpOnly cookie. Every route and Server Action checks the session, users can only reach their own partner's pages, the BFF only runs allowlisted services, and secrets live only on the server.",
-    href: "/projects/fitpass-corporate-pwa",
+    href: "/projects/partner-web-app",
     tags: ["Security", "Auth"],
   },
   {
@@ -200,7 +200,7 @@ export const FAQ: FaqEntry[] = [
     variants: ["Tell me about Fitshop", "E-commerce experience?", "Cart and variants logic"],
     answer:
       "Fitshop is FITPASS's fitness store on the App Router. I built the server-rendered catalogue, a variant engine that maps option picks (colour, size, flavour) to the right variant with its price and stock, a shared cart that merges single products and bundles, coupons, FitCash, address selection, Buy Now and the order-status page.",
-    href: "/projects/fitshop",
+    href: "/projects/ecommerce-store",
     tags: ["E-commerce"],
   },
   {
@@ -218,7 +218,7 @@ export const FAQ: FaqEntry[] = [
     variants: ["Agora integration?", "Dietitian chat and calls", "Tell me about FitFeast"],
     answer:
       "FitFeast is FITPASS's nutrition coaching inside a WebView: meal logging and food search plus a chat app with the user's dietitian. I built the chat on Agora Chat (token renewal, history paging, rich cards, media uploads, presence) and voice/video calls on Agora RTC, with scheduled calls, call history and ratings.",
-    href: "/projects/fitfeast-webview",
+    href: "/projects/nutrition-coaching-webview",
     tags: ["Agora", "Real-time"],
   },
   {
@@ -263,7 +263,7 @@ export const FAQ: FaqEntry[] = [
     variants: ["How do you track user events?", "GA4 / Meta Pixel experience?"],
     answer:
       "On fitpass.co.in one tracking helper sends each event to GA4, Meta Pixel and Segment, keeps campaign attribution (UTM and gclid) across the funnel, and sends server-side Meta Conversions API events with hashed user data.",
-    href: "/projects/fitpass-website-rendering",
+    href: "/projects/marketing-website-rendering",
     tags: ["Analytics"],
   },
   {
@@ -272,7 +272,7 @@ export const FAQ: FaqEntry[] = [
     variants: ["Docker experience?", "How do you deploy?"],
     answer:
       "I containerised fitpass.co.in as a standalone Next.js build in Docker. Partner Studio has a multi-stage Docker image that runs as a non-root user, with one image for every environment.",
-    href: "/projects/fitpass-website-rendering",
+    href: "/projects/marketing-website-rendering",
     tags: ["DevOps"],
   },
   {
