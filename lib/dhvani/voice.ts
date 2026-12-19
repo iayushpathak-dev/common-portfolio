@@ -12,13 +12,18 @@ const FEMALE_VOICES = [
   /female/i,
 ]
 
+/** Male system voices. Dhvani must never fall back to one of these. */
+const MALE_VOICES =
+  /\b(male|david|mark|guy|ravi|prabhat|daniel|alex|fred|george|james|ryan|christopher|eric|roger|steffan|brian|andrew|thomas|aaron|arthur|oliver|rishi|tom|lee|google uk english male)\b/i
+
 export function pickFemaleVoice(voices: SpeechSynthesisVoice[]): SpeechSynthesisVoice | null {
   const english = voices.filter((v) => v.lang.toLowerCase().startsWith("en"))
   for (const pattern of FEMALE_VOICES) {
-    const match = english.find((v) => pattern.test(v.name))
+    const match = english.find((v) => pattern.test(v.name) && !MALE_VOICES.test(v.name))
     if (match) return match
   }
-  return english[0] ?? voices[0] ?? null
+  // Unknown names: any English voice that is not a known male one, then any non-male voice.
+  return english.find((v) => !MALE_VOICES.test(v.name)) ?? voices.find((v) => !MALE_VOICES.test(v.name)) ?? null
 }
 
 /** Voices load asynchronously in Chrome; waits up to a second for the list. */
@@ -42,13 +47,17 @@ export function speak(text: string, voice: SpeechSynthesisVoice | null, handlers
     return
   }
   if (!queue) speechSynthesis.cancel()
+  // Voices can still be loading on the first sentence; without an explicit voice the browser
+  // uses its default, which on Windows is the male "Microsoft David".
+  voice ??= pickFemaleVoice(speechSynthesis.getVoices())
   const utterance = new SpeechSynthesisUtterance(text)
   if (voice) {
     utterance.voice = voice
     utterance.lang = voice.lang
   }
   utterance.rate = 1.02
-  utterance.pitch = 1.05
+  // No female voice on this device at all: raise the pitch of whatever is there.
+  utterance.pitch = voice ? 1.05 : 1.35
   utterance.onboundary = () => handlers.onWord?.()
   utterance.onend = () => handlers.onEnd?.()
   utterance.onerror = () => handlers.onEnd?.()

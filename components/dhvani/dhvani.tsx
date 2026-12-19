@@ -7,6 +7,7 @@ import { LIME, VoiceLine, type LineMode } from "@/components/dhvani/voice-line"
 import { canRunBrowserLlm, DHVANI_MODEL, forgetEngine, isModelCached, streamAnswer, loadEngine } from "@/lib/dhvani/llm"
 import { buildIndex, extractiveAnswer, I_DONT_KNOW, isAnswerable, isListAnswer, search, smallTalk } from "@/lib/dhvani/retrieve"
 import type { DhvaniKnowledge } from "@/lib/dhvani/types"
+import { findWake, isQuestion } from "@/lib/dhvani/wake"
 import {
   createRecognition,
   installOnDeviceMic,
@@ -30,6 +31,7 @@ type Engine =
   | { state: "error"; message: string }
 
 const INTRO = "I don't have a logo. I only have a voice. Ask me anything about Ayush's work."
+const WOKE = "Yes? Ask me about Ayush."
 const SUGGESTIONS = ["Why don't you have a logo?", "What projects has Ayush built?", "Where does he work?", "What's the weather today?"]
 
 export function Dhvani() {
@@ -46,6 +48,12 @@ export function Dhvani() {
   const voice = useRef<SpeechSynthesisVoice | null>(null)
   const recognition = useRef<Recognition | null>(null)
   const engineRef = useRef<MLCEngine | null>(null)
+  // Hands-free: a background listener waits for "Hello Dhvani" whenever Dhvani is idle.
+  const [handsFree, setHandsFree] = useState(false)
+  const [waiting, setWaiting] = useState(false)
+  const handsFreeRef = useRef(false)
+  const wakeRef = useRef<Recognition | null>(null)
+  const wokeRef = useRef(false)
 
   const index = useMemo(() => (knowledge ? buildIndex(knowledge.chunks) : null), [knowledge])
 
@@ -70,7 +78,6 @@ export function Dhvani() {
     ;(async () => {
       // ?type shows the text box instead of the mic, for demos in noisy rooms.
       setCanListen(createRecognition() !== null && !new URLSearchParams(location.search).has("type"))
-      setMic(await detectMicMode())
       if (!(await canRunBrowserLlm())) return setEngine({ state: "unsupported" })
       setEngine({ state: "available" })
       // Already downloaded on an earlier visit: load from cache, no prompt needed.
@@ -159,7 +166,18 @@ export function Dhvani() {
     [index, say],
   )
 
+  const stopWake = () => {
+    const r = wakeRef.current
+    if (!r) return
+    r.onend = null
+    r.onresult = null
+    r.abort()
+    wakeRef.current = null
+    setWaiting(false)
+  }
+
   const listen = useCallback(() => {
+    stopWake()
     speechSynthesis?.cancel()
     if (status === "listening") {
       recognition.current?.stop()
@@ -210,10 +228,120 @@ export function Dhvani() {
       .catch(() => {})
   }, [ask, mic, status])
 
+  // Asked only once someone starts talking: SpeechRecognition.available() crashed the whole tab
+  // in headless Chromium during testing, so it never runs on page load.
+  const checkMic = useCallback(() => {
+    detectMicMode().then(setMic)
+  }, [])
+
   const begin = useCallback(() => {
     if (status !== "intro") return
+    checkMic()
+    if (canListen) {
+      handsFreeRef.current = true
+      setHandsFree(true)
+    }
     say(INTRO)
-  }, [say, status])
+  }, [canListen, checkMic, say, status])
+
+  // Latest callbacks for the long-lived wake listener.
+  const askRef = useRef(ask)
+  const sayRef = useRef(say)
+  const listenRef = useRef(listen)
+  const micRef = useRef(mic)
+  useEffect(() => {
+    askRef.current = ask
+    sayRef.current = say
+    listenRef.current = listen
+    micRef.current = mic
+  })
+
+  const startWake = useCallback(() => {
+    if (!handsFreeRef.current || wakeRef.current) return
+    const r = createRecognition(micRef.current === "device")
+    if (!r) return
+    r.continuous = true
+    wakeRef.current = r
+    let handled = false
+    r.onresult = (e) => {
+      if (handled) return
+      let text = ""
+      let final = true
+      for (let i = 0; i < e.results.length; i++) {
+        text += `${e.results[i][0].transcript} `
+        if (!e.results[i].isFinal) final = false
+      }
+      const wake = findWake(text)
+      if (!wake.woke || (isQuestion(wake.rest) && !final)) return // wait for the whole question
+      handled = true
+      stopWake()
+      console.info("[dhvani] wake", { heard: text.trim(), question: wake.rest })
+      if (isQuestion(wake.rest)) return askRef.current(wake.rest)
+      // Just the name: answer, then listen for the question.
+      wokeRef.current = true
+      setHeard(text.trim())
+      sayRef.current(WOKE)
+    }
+    r.onerror = (e) => {
+      if (e.error === "not-allowed" || e.error === "service-not-allowed") {
+        handsFreeRef.current = false
+        setHandsFree(false)
+      }
+    }
+    // Chrome ends a continuous session after a stretch of silence: start a new one.
+    r.onend = () => {
+      wakeRef.current = null
+      setWaiting(false)
+      if (handsFreeRef.current) setTimeout(() => startWakeRef.current(), 400)
+    }
+    try {
+      r.start()
+      setWaiting(true)
+    } catch {
+      wakeRef.current = null
+    }
+  }, [])
+  const startWakeRef = useRef(startWake)
+
+  // Idle again: after "Yes?" listen for the question, otherwise go back to waiting for the name.
+  useEffect(() => {
+    if (status !== "idle") return
+    // A short pause also lets the browser release the speaker before the mic opens.
+    const t = setTimeout(() => {
+      if (wokeRef.current) {
+        wokeRef.current = false
+        listenRef.current()
+      } else if (handsFree) startWake()
+    }, 250)
+    return () => clearTimeout(t)
+  }, [handsFree, startWake, status])
+
+  // Never listen for the name while Dhvani is talking: it would hear itself.
+  useEffect(() => {
+    if (status === "speaking" || status === "thinking" || status === "listening") stopWake()
+  }, [status])
+
+  // Mic already allowed on an earlier visit: skip the tap and wait for "Hello Dhvani" right away.
+  useEffect(() => {
+    if (!canListen) return
+    navigator.permissions
+      ?.query({ name: "microphone" as PermissionName })
+      .then((p) => {
+        if (p.state !== "granted") return
+        checkMic()
+        handsFreeRef.current = true
+        setHandsFree(true)
+        setStatus((s) => (s === "intro" ? "idle" : s))
+      })
+      .catch(() => {})
+  }, [canListen, checkMic])
+
+  const toggleHandsFree = () => {
+    const next = !handsFreeRef.current
+    handsFreeRef.current = next
+    setHandsFree(next)
+    if (!next) stopWake()
+  }
 
   // Space bar = push to talk on desktop.
   useEffect(() => {
@@ -251,7 +379,13 @@ export function Dhvani() {
           <VoiceLine mode={lineMode} level={level} />
         </div>
         <p className="mt-2 h-5 font-mono text-[11px] tracking-[0.2em] text-white/40 uppercase" aria-live="polite">
-          {status === "intro" ? "Tap anywhere to start" : status === "idle" ? "" : status}
+          {status === "intro"
+            ? "Tap anywhere to start"
+            : status === "idle"
+              ? waiting
+                ? "Say \u201cHello Dhvani\u201d"
+                : ""
+              : status}
         </p>
         <div className="mt-6 min-h-24 w-full max-w-xl text-center">
           {heard && <p className="text-sm text-white/45">&ldquo;{heard}&rdquo;</p>}
@@ -308,6 +442,17 @@ export function Dhvani() {
                 Ask
               </button>
             </form>
+          )}
+
+          {canListen && (
+            <button
+              type="button"
+              onClick={toggleHandsFree}
+              aria-pressed={handsFree}
+              className="font-mono text-[11px] text-white/50 underline-offset-4 hover:text-white hover:underline"
+            >
+              {handsFree ? "Hands-free on: say \u201cHello Dhvani\u201d anytime. Turn off" : "Turn on hands-free (\u201cHello Dhvani\u201d)"}
+            </button>
           )}
 
           <ModeBadge engine={engine} knowledge={knowledge} mic={canListen ? mic : "none"} onLoad={startEngine} />
