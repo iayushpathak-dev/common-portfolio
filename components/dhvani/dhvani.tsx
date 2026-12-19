@@ -7,7 +7,7 @@ import { LIME, VoiceLine, type LineMode } from "@/components/dhvani/voice-line"
 import { canRunBrowserLlm, DHVANI_MODEL, forgetEngine, isModelCached, streamAnswer, loadEngine } from "@/lib/dhvani/llm"
 import { buildIndex, extractiveAnswer, I_DONT_KNOW, isAnswerable, isListAnswer, search, smallTalk } from "@/lib/dhvani/retrieve"
 import type { DhvaniKnowledge } from "@/lib/dhvani/types"
-import { findWake, isQuestion } from "@/lib/dhvani/wake"
+import { findWake, isGoodbye, isQuestion } from "@/lib/dhvani/wake"
 import {
   createRecognition,
   installOnDeviceMic,
@@ -31,7 +31,8 @@ type Engine =
   | { state: "error"; message: string }
 
 const INTRO = "I don't have a logo. I only have a voice. Ask me anything about Ayush's work."
-const WOKE = "Yes? Ask me about Ayush."
+const WOKE = "Yes?"
+const BYE = "Okay. Say Hello Dhvani when you need me."
 const SUGGESTIONS = ["Why don't you have a logo?", "What projects has Ayush built?", "Where does he work?", "What's the weather today?"]
 
 export function Dhvani() {
@@ -53,7 +54,16 @@ export function Dhvani() {
   const [waiting, setWaiting] = useState(false)
   const handsFreeRef = useRef(false)
   const wakeRef = useRef<Recognition | null>(null)
-  const wokeRef = useRef(false)
+  // In a conversation: after "Hello Dhvani" once, every answer is followed by listening for the
+  // next question, with no wake word, until a silence or "bye".
+  const convoRef = useRef(false)
+  const [inConvo, setInConvo] = useState(false)
+  const silentRef = useRef(0)
+  const setConvo = (on: boolean) => {
+    if (!on) silentRef.current = 0
+    convoRef.current = on
+    setInConvo(on)
+  }
 
   const index = useMemo(() => (knowledge ? buildIndex(knowledge.chunks) : null), [knowledge])
 
@@ -103,6 +113,13 @@ export function Dhvani() {
       speechSynthesis?.cancel()
       setHeard(q)
       setSaid("")
+      if (handsFreeRef.current) {
+        if (isGoodbye(q)) {
+          setConvo(false)
+          return say(BYE)
+        }
+        setConvo(true)
+      }
       const chat = smallTalk(q)
       if (chat) return say(chat)
       if (!index) return say("Give me a second, I'm still reading Ayush's portfolio.")
@@ -210,8 +227,18 @@ export function Dhvani() {
     r.onend = () => {
       stopMicLevel.current?.()
       stopMicLevel.current = null
-      if (finalText.trim()) ask(finalText)
-      else setStatus((s) => (s === "listening" ? "idle" : s))
+      // A follow-up may still start with "Hello Dhvani": drop it and keep the question.
+      const wake = findWake(finalText)
+      const question = wake.woke ? wake.rest : finalText.trim()
+      if (question) {
+        silentRef.current = 0
+        return ask(question)
+      }
+      if (wake.woke) return say(WOKE)
+      // Chrome stops after ~8 s of silence. Give one more round to think, then end the
+      // conversation and go back to waiting for the name.
+      if (silentRef.current++ >= 1) setConvo(false)
+      setStatus((s) => (s === "listening" ? "idle" : s))
     }
     setHeard("")
     setSaid("")
@@ -226,7 +253,7 @@ export function Dhvani() {
         else stop()
       })
       .catch(() => {})
-  }, [ask, mic, status])
+  }, [ask, mic, say, status])
 
   // Asked only once someone starts talking: SpeechRecognition.available() crashed the whole tab
   // in headless Chromium during testing, so it never runs on page load.
@@ -278,7 +305,8 @@ export function Dhvani() {
       console.info("[dhvani] wake", { heard: text.trim(), question: wake.rest })
       if (isQuestion(wake.rest)) return askRef.current(wake.rest)
       // Just the name: answer, then listen for the question.
-      wokeRef.current = true
+      convoRef.current = true
+      setInConvo(true)
       setHeard(text.trim())
       sayRef.current(WOKE)
     }
@@ -303,15 +331,13 @@ export function Dhvani() {
   }, [])
   const startWakeRef = useRef(startWake)
 
-  // Idle again: after "Yes?" listen for the question, otherwise go back to waiting for the name.
+  // Idle again: in a conversation listen for the next question, otherwise wait for the name.
   useEffect(() => {
     if (status !== "idle") return
     // A short pause also lets the browser release the speaker before the mic opens.
     const t = setTimeout(() => {
-      if (wokeRef.current) {
-        wokeRef.current = false
-        listenRef.current()
-      } else if (handsFree) startWake()
+      if (handsFree && convoRef.current) listenRef.current()
+      else if (handsFree) startWake()
     }, 250)
     return () => clearTimeout(t)
   }, [handsFree, startWake, status])
@@ -340,7 +366,10 @@ export function Dhvani() {
     const next = !handsFreeRef.current
     handsFreeRef.current = next
     setHandsFree(next)
-    if (!next) stopWake()
+    if (!next) {
+      stopWake()
+      setConvo(false)
+    }
   }
 
   // Space bar = push to talk on desktop.
@@ -385,7 +414,9 @@ export function Dhvani() {
               ? waiting
                 ? "Say \u201cHello Dhvani\u201d"
                 : ""
-              : status}
+              : status === "listening" && inConvo
+                ? "listening \u00b7 ask anything or say bye"
+                : status}
         </p>
         <div className="mt-6 min-h-24 w-full max-w-xl text-center">
           {heard && <p className="text-sm text-white/45">&ldquo;{heard}&rdquo;</p>}
