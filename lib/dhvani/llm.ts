@@ -62,6 +62,13 @@ export async function isModelCached() {
   return hasModelInCache(DHVANI_MODEL.id).catch(() => false)
 }
 
+/**
+ * Prompt size is the main cost on integrated GPUs: on Ayush's Iris Xe, prefill ran at ~66
+ * tokens/s, so 1500 characters of context (~450 tokens) took ~7 s before the first word.
+ * The best two chunks are almost always enough for a one-sentence spoken answer.
+ */
+const CONTEXT_CHARS = 900
+
 export const SYSTEM_PROMPT = `You are Dhvani, the voice of Ayush Pathak's portfolio. Your answer is spoken aloud.
 Rules:
 - Use ONLY the facts in CONTEXT. Never add facts, numbers, names, companies or skills that are not written there.
@@ -73,7 +80,7 @@ export type LlmAnswer = { text: string; grounded: boolean; raw: string }
 
 /** Returns the model's answer and whether it passed the grounding check against its context. */
 export async function generateAnswer(engine: MLCEngine, question: string, result: SearchResult): Promise<LlmAnswer> {
-  const context = contextFor(result, 1500)
+  const context = contextFor(result, CONTEXT_CHARS)
   const reply = await engine.chat.completions.create({
     messages: [
       { role: "system", content: SYSTEM_PROMPT },
@@ -113,7 +120,7 @@ export async function streamAnswer(
   result: SearchResult,
   onSentence: (sentence: string) => void,
 ): Promise<StreamedAnswer> {
-  const context = contextFor(result, 1500)
+  const context = contextFor(result, CONTEXT_CHARS)
   const started = performance.now()
   const answer: StreamedAnswer = { spoken: [], grounded: true, dontKnow: false, firstSentenceMs: null, raw: "" }
   let words = 0
