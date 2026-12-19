@@ -141,7 +141,7 @@ export function Dhvani() {
           )
         })
         streaming = false
-        console.info("[dhvani] llm", { model: DHVANI_MODEL.id, ...answer })
+        console.info("[dhvani] llm", { model: DHVANI_MODEL.id, ...answer, speed: await llm.runtimeStatsText().catch(() => "") })
         if (answer.spoken.length === 0) {
           // Nothing passed: "I don't know" from the model, or a made-up first sentence.
           return say(answer.dontKnow ? I_DONT_KNOW : extractiveAnswer(index, result))
