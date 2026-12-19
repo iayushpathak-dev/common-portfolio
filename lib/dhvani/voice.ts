@@ -35,12 +35,13 @@ export function loadVoices(): Promise<SpeechSynthesisVoice[]> {
 
 export type SpeakHandlers = { onWord?: () => void; onEnd?: () => void }
 
-export function speak(text: string, voice: SpeechSynthesisVoice | null, handlers: SpeakHandlers = {}) {
+/** Speaks text. With `queue`, waits for what is already being said instead of cutting it off. */
+export function speak(text: string, voice: SpeechSynthesisVoice | null, handlers: SpeakHandlers = {}, queue = false) {
   if (typeof speechSynthesis === "undefined") {
     handlers.onEnd?.()
     return
   }
-  speechSynthesis.cancel()
+  if (!queue) speechSynthesis.cancel()
   const utterance = new SpeechSynthesisUtterance(text)
   if (voice) {
     utterance.voice = voice
@@ -69,15 +70,80 @@ export type Recognition = {
   onerror: ((e: { error: string }) => void) | null
 }
 
-export function createRecognition(): Recognition | null {
+export function createRecognition(processLocally = false): Recognition | null {
   if (typeof window === "undefined") return null
   const w = window as unknown as { SpeechRecognition?: new () => Recognition; webkitSpeechRecognition?: new () => Recognition }
   const Ctor = w.SpeechRecognition ?? w.webkitSpeechRecognition
   if (!Ctor) return null
   const r = new Ctor()
-  r.lang = navigator.language?.toLowerCase().startsWith("en") ? navigator.language : "en-US"
+  r.lang = recognitionLang()
+  if (processLocally) (r as Recognition & { processLocally?: boolean }).processLocally = true
   r.interimResults = true
   r.continuous = false
   r.maxAlternatives = 1
   return r
+}
+
+type SpeechRecognitionStatic = {
+  available?: (o: { langs: string[]; processLocally?: boolean }) => Promise<"available" | "downloadable" | "downloading" | "unavailable">
+  install?: (o: { langs: string[]; processLocally?: boolean }) => Promise<boolean>
+}
+
+function recognitionClass(): SpeechRecognitionStatic | null {
+  if (typeof window === "undefined") return null
+  const w = window as unknown as { SpeechRecognition?: SpeechRecognitionStatic; webkitSpeechRecognition?: SpeechRecognitionStatic }
+  return w.SpeechRecognition ?? w.webkitSpeechRecognition ?? null
+}
+
+export const recognitionLang = () =>
+  typeof navigator !== "undefined" && navigator.language?.toLowerCase().startsWith("en") ? navigator.language : "en-US"
+
+/**
+ * Where listening happens. "device": Chrome's on-device model (processLocally), no audio leaves
+ * the computer. "downloadable": the on-device pack can be installed. "cloud": the browser's
+ * speech service (Google in Chrome). "none": this browser can't listen.
+ */
+export type MicMode = "device" | "downloadable" | "downloading" | "cloud" | "none"
+
+export async function micMode(): Promise<MicMode> {
+  const SR = recognitionClass()
+  if (!SR) return "none"
+  if (!SR.available) return "cloud"
+  try {
+    const status = await SR.available({ langs: [recognitionLang()], processLocally: true })
+    return status === "available" ? "device" : status === "unavailable" ? "cloud" : status
+  } catch {
+    return "cloud"
+  }
+}
+
+/** Downloads Chrome's on-device speech pack. Must run from a tap. */
+export async function installOnDeviceMic(): Promise<boolean> {
+  const SR = recognitionClass()
+  if (!SR?.install) return false
+  return SR.install({ langs: [recognitionLang()], processLocally: true }).catch(() => false)
+}
+
+/** Live microphone loudness (0..1) for the line while Dhvani listens. Returns a stop function. */
+export async function watchMicLevel(onLevel: (level: number) => void): Promise<() => void> {
+  const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } })
+  const ctx = new AudioContext()
+  const analyser = ctx.createAnalyser()
+  analyser.fftSize = 512
+  ctx.createMediaStreamSource(stream).connect(analyser)
+  const data = new Uint8Array(analyser.fftSize)
+  let frame = 0
+  const tick = () => {
+    analyser.getByteTimeDomainData(data)
+    let sum = 0
+    for (const v of data) sum += ((v - 128) / 128) ** 2
+    onLevel(Math.min(1, Math.sqrt(sum / data.length) * 6))
+    frame = requestAnimationFrame(tick)
+  }
+  tick()
+  return () => {
+    cancelAnimationFrame(frame)
+    stream.getTracks().forEach((t) => t.stop())
+    ctx.close().catch(() => {})
+  }
 }

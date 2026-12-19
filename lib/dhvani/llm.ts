@@ -87,3 +87,82 @@ export async function generateAnswer(engine: MLCEngine, question: string, result
   const text = trimWords(raw, 45)
   return { text, grounded: isGrounded(text, context, question), raw }
 }
+
+export type StreamedAnswer = {
+  /** Sentences that passed the check and were handed to the voice, in order. */
+  spoken: string[]
+  /** False when a sentence failed the grounding check; generation was stopped there. */
+  grounded: boolean
+  /** The model said it doesn't know before saying anything else. */
+  dontKnow: boolean
+  /** Time to the first spoken sentence, for the build log. */
+  firstSentenceMs: number | null
+  raw: string
+}
+
+const SENTENCE = /^([\s\S]*?[.!?])\s+/
+
+/**
+ * Streams the answer and hands over each sentence as soon as it is complete and has passed
+ * the grounding check, so Dhvani starts talking after the first sentence instead of the last.
+ * A sentence that fails the check stops generation: nothing unchecked is ever spoken.
+ */
+export async function streamAnswer(
+  engine: MLCEngine,
+  question: string,
+  result: SearchResult,
+  onSentence: (sentence: string) => void,
+): Promise<StreamedAnswer> {
+  const context = contextFor(result, 1500)
+  const started = performance.now()
+  const answer: StreamedAnswer = { spoken: [], grounded: true, dontKnow: false, firstSentenceMs: null, raw: "" }
+  let words = 0
+  let buffer = ""
+
+  // Returns false when generation should stop.
+  const take = (rawSentence: string): boolean => {
+    const sentence = speakable(rawSentence)
+    if (!sentence) return true
+    if (/\bI (don't|do not) know\b/i.test(sentence)) {
+      if (answer.spoken.length === 0) answer.dontKnow = true
+      return false
+    }
+    if (!isGrounded(sentence, context, question)) {
+      answer.grounded = false
+      return false
+    }
+    answer.spoken.push(sentence)
+    answer.firstSentenceMs ??= Math.round(performance.now() - started)
+    onSentence(sentence)
+    words += sentence.split(/\s+/).length
+    return words < 45
+  }
+
+  const stream = await engine.chat.completions.create({
+    messages: [
+      { role: "system", content: SYSTEM_PROMPT },
+      { role: "user", content: `CONTEXT:\n${context}\n\nQUESTION: ${question}` },
+    ],
+    temperature: 0.1,
+    max_tokens: 90,
+    stream: true,
+  })
+
+  let open = true
+  for await (const chunk of stream) {
+    const delta = chunk.choices[0]?.delta?.content ?? ""
+    answer.raw += delta
+    buffer += delta
+    let match: RegExpExecArray | null
+    while (open && (match = SENTENCE.exec(buffer))) {
+      buffer = buffer.slice(match[0].length)
+      open = take(match[1])
+    }
+    if (!open) {
+      await engine.interruptGenerate()
+      break
+    }
+  }
+  if (open && buffer.trim()) take(buffer)
+  return answer
+}

@@ -4,10 +4,20 @@ import Link from "next/link"
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 
 import { LIME, VoiceLine, type LineMode } from "@/components/dhvani/voice-line"
-import { canRunBrowserLlm, DHVANI_MODEL, forgetEngine, generateAnswer, isModelCached, loadEngine } from "@/lib/dhvani/llm"
+import { canRunBrowserLlm, DHVANI_MODEL, forgetEngine, isModelCached, streamAnswer, loadEngine } from "@/lib/dhvani/llm"
 import { buildIndex, extractiveAnswer, I_DONT_KNOW, isAnswerable, isListAnswer, search, smallTalk } from "@/lib/dhvani/retrieve"
 import type { DhvaniKnowledge } from "@/lib/dhvani/types"
-import { createRecognition, loadVoices, pickFemaleVoice, speak, type Recognition } from "@/lib/dhvani/voice"
+import {
+  createRecognition,
+  installOnDeviceMic,
+  loadVoices,
+  micMode as detectMicMode,
+  pickFemaleVoice,
+  speak,
+  watchMicLevel,
+  type MicMode,
+  type Recognition,
+} from "@/lib/dhvani/voice"
 import type { MLCEngine } from "@mlc-ai/web-llm"
 
 type Status = "intro" | "idle" | "listening" | "thinking" | "speaking"
@@ -30,6 +40,8 @@ export function Dhvani() {
   const [said, setSaid] = useState("")
   const [typed, setTyped] = useState("")
   const [canListen, setCanListen] = useState(true)
+  const [mic, setMic] = useState<MicMode>("cloud")
+  const stopMicLevel = useRef<(() => void) | null>(null)
   const level = useRef(0)
   const voice = useRef<SpeechSynthesisVoice | null>(null)
   const recognition = useRef<Recognition | null>(null)
@@ -58,6 +70,7 @@ export function Dhvani() {
     ;(async () => {
       // ?type shows the text box instead of the mic, for demos in noisy rooms.
       setCanListen(createRecognition() !== null && !new URLSearchParams(location.search).has("type"))
+      setMic(await detectMicMode())
       if (!(await canRunBrowserLlm())) return setEngine({ state: "unsupported" })
       setEngine({ state: "available" })
       // Already downloaded on an earlier visit: load from cache, no prompt needed.
@@ -80,6 +93,7 @@ export function Dhvani() {
     async (question: string) => {
       const q = question.trim()
       if (!q) return
+      speechSynthesis?.cancel()
       setHeard(q)
       setSaid("")
       const chat = smallTalk(q)
@@ -100,11 +114,39 @@ export function Dhvani() {
       // Lists of projects and articles come straight from the data: a small model blurs them.
       if (!llm || isListAnswer(result)) return say(extractiveAnswer(index, result))
       try {
-        const started = performance.now()
-        const answer = await generateAnswer(llm, q, result)
-        console.info("[dhvani] llm", { model: DHVANI_MODEL.id, ms: Math.round(performance.now() - started), ...answer })
-        // The grounding check failed: read the matching chunk instead of a made-up sentence.
-        say(answer.grounded ? answer.text : extractiveAnswer(index, result))
+        // Each checked sentence is spoken as soon as it is complete; the status stays
+        // "speaking" until the last queued sentence has been said.
+        let pending = 0
+        let streaming = true
+        const finish = () => {
+          if (!streaming && pending === 0) setStatus("idle")
+        }
+        const answer = await streamAnswer(llm, q, result, (sentence) => {
+          setSaid((prev) => `${prev} ${sentence}`.trim())
+          setStatus("speaking")
+          pending++
+          speak(
+            sentence,
+            voice.current,
+            {
+              onWord: () => {
+                level.current = 0.55 + Math.random() * 0.45
+              },
+              onEnd: () => {
+                pending--
+                finish()
+              },
+            },
+            true,
+          )
+        })
+        streaming = false
+        console.info("[dhvani] llm", { model: DHVANI_MODEL.id, ...answer })
+        if (answer.spoken.length === 0) {
+          // Nothing passed: "I don't know" from the model, or a made-up first sentence.
+          return say(answer.dontKnow ? I_DONT_KNOW : extractiveAnswer(index, result))
+        }
+        finish()
       } catch (err) {
         // A lost GPU (out of memory, driver reset) kills the engine for good: drop to instant mode.
         console.warn("[dhvani] llm failed, answering from the chunk", err)
@@ -123,7 +165,12 @@ export function Dhvani() {
       recognition.current?.stop()
       return
     }
-    const r = createRecognition()
+    // First tap with an installable on-device pack: start the download, use the cloud this time.
+    if (mic === "downloadable") {
+      setMic("downloading")
+      installOnDeviceMic().then((ok) => setMic(ok ? "device" : "cloud"))
+    }
+    const r = createRecognition(mic === "device")
     if (!r) return setCanListen(false)
     recognition.current = r
     let finalText = ""
@@ -134,13 +181,17 @@ export function Dhvani() {
         if (e.results[i].isFinal) finalText += text
         else interim += text
       }
-      level.current = 0.4 + Math.random() * 0.4
       setHeard(finalText || interim)
+      level.current = Math.max(level.current ?? 0, 0.3) // in case the mic level isn't available
     }
     r.onerror = (e) => {
       if (e.error === "not-allowed" || e.error === "service-not-allowed") setCanListen(false)
+      // The on-device pack went missing: fall back to the browser's speech service.
+      if (e.error === "language-not-supported" && mic === "device") setMic("cloud")
     }
     r.onend = () => {
+      stopMicLevel.current?.()
+      stopMicLevel.current = null
       if (finalText.trim()) ask(finalText)
       else setStatus((s) => (s === "listening" ? "idle" : s))
     }
@@ -148,7 +199,16 @@ export function Dhvani() {
     setSaid("")
     setStatus("listening")
     r.start()
-  }, [ask, status])
+    // The line follows the real loudness of your voice while Dhvani listens.
+    watchMicLevel((v) => {
+      level.current = Math.max(level.current ?? 0, v)
+    })
+      .then((stop) => {
+        if (recognition.current === r && stopMicLevel.current === null) stopMicLevel.current = stop
+        else stop()
+      })
+      .catch(() => {})
+  }, [ask, mic, status])
 
   const begin = useCallback(() => {
     if (status !== "intro") return
@@ -250,14 +310,32 @@ export function Dhvani() {
             </form>
           )}
 
-          <ModeBadge engine={engine} knowledge={knowledge} onLoad={startEngine} />
+          <ModeBadge engine={engine} knowledge={knowledge} mic={canListen ? mic : "none"} onLoad={startEngine} />
         </footer>
       )}
     </main>
   )
 }
 
-function ModeBadge({ engine, knowledge, onLoad }: { engine: Engine; knowledge: DhvaniKnowledge | null; onLoad: () => void }) {
+const MIC_LABEL: Record<MicMode, string> = {
+  device: "Mic: on-device, your voice never leaves this computer.",
+  downloadable: "Mic: browser speech service. Tap to talk once to install the on-device mic.",
+  downloading: "Mic: installing the on-device speech pack.",
+  cloud: "Mic: browser speech service (online).",
+  none: "",
+}
+
+function ModeBadge({
+  engine,
+  knowledge,
+  mic,
+  onLoad,
+}: {
+  engine: Engine
+  knowledge: DhvaniKnowledge | null
+  mic: MicMode
+  onLoad: () => void
+}) {
   const counts = knowledge?.counts
   const data = counts ? `${counts.projects} projects, ${counts.articles} articles, ${counts.chunks} chunks` : "Loading portfolio"
   let mode: React.ReactNode
@@ -296,6 +374,12 @@ function ModeBadge({ engine, knowledge, onLoad }: { engine: Engine; knowledge: D
       {mode}
       <br />
       Runs in your browser. No server, $0. Knows only {data}.
+      {mic !== "none" && (
+        <>
+          <br />
+          {MIC_LABEL[mic]}
+        </>
+      )}
     </p>
   )
 }
