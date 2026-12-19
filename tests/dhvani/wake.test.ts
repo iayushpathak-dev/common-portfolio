@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 
-import { findWake, isQuestion } from "@/lib/dhvani/wake"
+import { findWake, isGoodbye, isQuestion } from "@/lib/dhvani/wake"
 
 describe("findWake", () => {
   it.each(["Hello Dhvani", "hello dhwani", "Hey Dhvani!", "hi the vani", "Hello, Dhoni", "okay dhwani", "Namaste Dhvani", "dhwani"])(
@@ -18,4 +18,16 @@ describe("findWake", () => {
     expect(isQuestion(m.rest)).toBe(true)
     expect(isQuestion(findWake("hello dhvani").rest)).toBe(false)
   })
+})
+
+describe("isGoodbye", () => {
+  it.each(["bye", "Bye Dhvani", "okay bye", "goodbye.", "stop", "that's all, thanks", "no thank you", "bas"])("ends on %s", (t) => {
+    expect(isGoodbye(t)).toBe(true)
+  })
+  it.each(["What did he build before stopping?", "Say bye to his old job", "Where does he work?", "stop the project list"])(
+    "keeps going on %s",
+    (t) => {
+      expect(isGoodbye(t)).toBe(false)
+    },
+  )
 })

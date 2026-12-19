@@ -1,3 +1,4 @@
+import { ABOUT_AYUSH_PRIVATE, PRIVATE_ANSWER } from "@/content/about-ayush"
 import type { DhvaniChunk } from "@/lib/dhvani/types"
 
 // On-device search for Dhvani. Plain BM25 over the portfolio chunks: no embeddings model to
@@ -97,6 +98,8 @@ const LIST_WORDS = new Set(["project", "article", "blog", "built", "build", "mad
 
 /** First-hand facts beat general notes; list pages only win when nothing more specific matches. */
 function typeWeight(chunk: DhvaniChunk) {
+  if (chunk.id.startsWith("about-open-")) return 0.95
+  if (chunk.id.startsWith("about-")) return 1.3
   if (chunk.id.startsWith("tech-")) return 0.75
   if (chunk.id.startsWith("index-")) return 0.85
   if (chunk.type === "article") return 0.9
@@ -110,8 +113,26 @@ export type SearchResult = {
   terms: string[]
 }
 
+/** "Who is Ayush?" is all stopwords: it means the intro. */
+const ABOUT_HIM = /\b(ayush|him|he|his)\b/i
+
+/** Words that turn a question into a search for something else ("where is he from" = hometown). */
+const REWRITES: [RegExp, string][] = [
+  [/\bwhere\b.*\b(from|born|grew up)\b/i, "hometown"],
+  [/\b(free time|spare time|weekend|weekends)\b/i, "hobbies"],
+  [/\blanguages? (does|do|can) (he|you|ayush) speak\b|\bspeak (hindi|english)\b/i, "spoken languages"],
+  [/\bwho (made|built|created|designed|programmed) you\b/i, "who built Dhvani voice assistant"],
+  [/\bwhy (should|would|must) (i|we|someone|anyone) hire\b/i, "strengths good engineer"],
+  [/\bwhat does dhvani mean\b|\bmeaning of (dhvani|your name)\b/i, "Dhvani Hindi word sound"],
+]
+
 export function search(index: DhvaniIndex, question: string, limit = 4): SearchResult {
+  for (const [pattern, query] of REWRITES) if (pattern.test(question)) question = `${question} ${query}`
   const base = [...new Set(tokenize(question))]
+  if (base.length === 0 && ABOUT_HIM.test(question)) {
+    const intro = index.chunks.find((c) => c.chunk.id === "about-who:0")
+    if (intro) return { results: [{ chunk: intro.chunk, score: 10 }], coverage: 1, terms: [] }
+  }
   const expanded = [...new Set([...base, ...base.flatMap((t) => (SYNONYMS[t] ?? []).map(stem))])]
 
   // Coverage looks at the words the person actually said: a question whose rare words are
@@ -227,6 +248,96 @@ function listAnswer(index: DhvaniIndex, result: SearchResult, top: DhvaniChunk):
 }
 
 /**
+ * The portfolio is written as Ayush ("I built..."), but Dhvani talks about him. Turns first
+ * person into third: the first "I" becomes "Ayush", later ones "he", and the verb after it
+ * agrees ("I work" -> "he works").
+ */
+const NO_S = new Set(["can", "could", "will", "would", "should", "might", "may", "must", "also", "still", "now", "only", "never", "always", "often", "usually", "mostly", "really", "recently", "currently"])
+const IRREGULAR_PAST = new Set(["built", "wrote", "made", "led", "ran", "took", "got", "did", "had", "was", "went", "set", "put", "kept", "found", "chose", "began", "brought", "taught", "thought", "spent", "sent", "shipped", "moved", "read", "learnt", "learned", "left", "joined", "cut", "split", "won", "knew", "felt", "saw", "gave", "came", "became", "held"])
+function presentS(verb: string) {
+  if (/(s|sh|ch|x|z|o)$/.test(verb)) return `${verb}es`
+  if (/[^aeiou]y$/.test(verb)) return `${verb.slice(0, -1)}ies`
+  return `${verb}s`
+}
+const ADVERB = "(?:also|still|now|only|never|always|often|usually|mostly|recently|currently) "
+const FIRST_PERSON = new RegExp(`\\bI(?:('m| am)|('ve| have)|('d)|('ll)|( don't)|( do)\\b|( (${ADVERB})?([a-z]+)\\b))?\\b`, "g")
+
+export function toThirdPerson(text: string) {
+  let named = false
+  const subject = () => {
+    if (named) return "he"
+    named = true
+    return "Ayush"
+  }
+  return text
+    .replace(FIRST_PERSON, (_m, am, have, would, will, dont, does, verbPart, adv: string | undefined, verb: string | undefined) => {
+      const who = subject()
+      if (am) return `${who} is`
+      if (have) return `${who} has`
+      if (would) return `${who} would`
+      if (will) return `${who} will`
+      if (dont) return `${who} doesn't`
+      if (does) return `${who} does`
+      if (verbPart && verb) {
+        const agreed = NO_S.has(verb) || IRREGULAR_PAST.has(verb) || /ed$/.test(verb) ? verb : presentS(verb)
+        return `${who} ${adv ?? ""}${agreed}`
+      }
+      return who
+    })
+    .replace(/\bmyself\b/g, "himself")
+    .replace(/\bMy\b/g, "His")
+    .replace(/\bmy\b/g, "his")
+    .replace(/\bmine\b/g, "his")
+    .replace(/\b(to|with|for|reach|email|contact|hire|ask|message|call) me\b/g, "$1 him")
+    .replace(/(^|[.!?:]\s+)he\b/g, (_m, p: string) => `${p}He`)
+}
+
+/** Chunks written by Ayush in the first person (everything except Dhvani's own and the about-Ayush set). */
+const firstPerson = (chunk: DhvaniChunk) => !chunk.id.startsWith("dhvani-") && !chunk.id.startsWith("about-")
+
+/** Personal questions that should never be searched or guessed. */
+export const isPrivate = (question: string) => ABOUT_AYUSH_PRIVATE.test(question)
+
+const SKILL_QUESTION = /^(?:does|do|can|has|have|is)\s+(?:he|ayush|you)\s+(?:know|use|used|work with|worked with|code in|have experience (?:in|with)|familiar with|good at|experienced (?:in|with))\s+(.+?)[?.!]*$/i
+
+const allText = (index: DhvaniIndex, prefix: string[]) =>
+  index.chunks.filter((c) => prefix.some((p) => c.chunk.id.startsWith(p)))
+
+/**
+ * Answers that skip the model: private questions, "does he know X?", and questions about Ayush
+ * whose best match is only an article or a general note (which would be a wrong answer).
+ * Returns null when the normal path should answer.
+ */
+export function directAnswer(index: DhvaniIndex, question: string, result: SearchResult): string | null {
+  if (isPrivate(question)) return PRIVATE_ANSWER
+
+  const skill = SKILL_QUESTION.exec(question.trim())?.[1]?.trim()
+  if (skill && skill.split(/\s+/).length <= 4) {
+    const top = result.results[0]?.chunk
+    const name = skill.replace(/\b(the|a|an)\b/gi, "").trim()
+    const pattern = new RegExp(`(^|[^a-z0-9])${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/\\\.js$|js$/i, "(\\.?js)?")}([^a-z0-9]|$)`, "i")
+    // A written FAQ answer about it beats a skills line.
+    if (top && (top.id.startsWith("faq-") || top.id.startsWith("about-")) && pattern.test(top.text)) return null
+    const skillsLine = allText(index, ["profile-skills"])
+      .flatMap((c) => c.chunk.text.split("\n"))
+      .find((l) => pattern.test(l))
+    if (skillsLine) {
+      const group = skillsLine.split(":")[0].trim()
+      return `Yes. ${name} is one of Ayush's skills, under ${group}.`
+    }
+    const used = allText(index, ["experience-", "project-", "faq-"]).find((c) => pattern.test(c.chunk.text))
+    if (used) return `Yes, Ayush has used ${name} in his work, for example in ${used.chunk.title}.`
+    return `I don't see ${name} anywhere in Ayush's portfolio, so I can't say he knows it.`
+  }
+
+  // "What are his goals?" should not be answered with a random article sentence.
+  const top = result.results[0]?.chunk
+  const aboutHim = ABOUT_HIM.test(question) && !/\b(article|articles|blog|blogs|written|write|wrote|post|posts|note|notes)\b/i.test(question)
+  if (aboutHim && top && (top.type === "article" || top.id.startsWith("tech-"))) return I_DONT_KNOW
+  return null
+}
+
+/**
  * Instant mode: answers with the best sentences of the best chunk, word for word. Nothing is
  * generated, so it can't invent anything. FAQ chunks already hold a written answer.
  */
@@ -237,8 +348,8 @@ export function extractiveAnswer(index: DhvaniIndex, result: SearchResult, maxWo
     const list = listAnswer(index, result, top)
     if (list) return trimWords(list, maxWords)
   }
-  const faq = /Answer:\s*([\s\S]+)$/.exec(top.text)
-  const pool = faq ? sentences(faq[1]) : sentences(body(top))
+  const faq = /Answer:\s*([\s\S]+)$/.exec(firstPerson(top) ? toThirdPerson(top.text) : top.text)
+  const pool = faq ? sentences(faq[1]) : sentences(firstPerson(top) ? toThirdPerson(body(top)) : body(top))
   if (pool.length === 0) return I_DONT_KNOW
 
   const terms = new Set(result.terms)
@@ -269,7 +380,7 @@ export function contextFor(result: SearchResult, maxChars = 2400) {
   let used = 0
   const parts: string[] = []
   for (const { chunk } of result.results) {
-    const text = speakable(chunk.text)
+    const text = speakable(firstPerson(chunk) ? toThirdPerson(chunk.text) : chunk.text)
     if (used + text.length > maxChars && parts.length > 0) break
     parts.push(`[${parts.length + 1}] ${text}`)
     used += text.length
