@@ -1,45 +1,32 @@
 "use client"
 
 import Link from "next/link"
-import { useCallback, useEffect, useMemo, useRef, useState } from "react"
+import { useCallback, useEffect, useRef, useState } from "react"
 
 import { LIME, VoiceLine, type LineMode } from "@/components/dhvani/voice-line"
-import { canRunBrowserLlm, DHVANI_MODEL, forgetEngine, isModelCached, streamAnswer, loadEngine } from "@/lib/dhvani/llm"
-import { buildIndex, directAnswer, extractiveAnswer, I_DONT_KNOW, isAnswerable, isListAnswer, search, smallTalk } from "@/lib/dhvani/retrieve"
-import type { DhvaniKnowledge } from "@/lib/dhvani/types"
+import { DHVANI_STORY } from "@/content/dhvani-story"
+import { buildStoryIndex, reply, replyAudio, replyText, type Reply } from "@/lib/dhvani/story"
+import { playVoice, preloadVoice, stopVoice } from "@/lib/dhvani/story-voice"
 import { findWake, isGoodbye, isQuestion } from "@/lib/dhvani/wake"
 import {
   createRecognition,
   installOnDeviceMic,
   loadVoices,
   micMode as detectMicMode,
-  pickFemaleVoice,
-  speak,
   watchMicLevel,
   type MicMode,
   type Recognition,
 } from "@/lib/dhvani/voice"
-import type { MLCEngine } from "@mlc-ai/web-llm"
 
 type Status = "intro" | "idle" | "listening" | "thinking" | "speaking"
-type Engine =
-  | { state: "checking" }
-  | { state: "unsupported" }
-  | { state: "available" }
-  | { state: "loading"; progress: number; text: string }
-  | { state: "ready"; engine: MLCEngine }
-  | { state: "error"; message: string }
-
-const INTRO = "I don't have a logo. I only have a voice. Ask me anything about Ayush's work."
-const WOKE = "Yes?"
-const BYE = "Okay. Say Hello Dhvani when you need me."
+// Every reply is a part of Ayush's recorded story or one fixed line, in Dhvani's real voice.
+const STORY_INDEX = buildStoryIndex()
+const line = (name: "hello" | "yes" | "bye"): Reply => ({ kind: "line", line: name })
 // What recruiters and visitors ask first.
-const SUGGESTIONS = ["Who is Ayush?", "What has he built?", "Is he open to work?", "Does he know Next.js?"]
+const SUGGESTIONS = ["Who is Ayush?", "What is he working on?", "Is he open to work?", "Tell me everything"]
 
 export function Dhvani() {
   const [status, setStatus] = useState<Status>("intro")
-  const [knowledge, setKnowledge] = useState<DhvaniKnowledge | null>(null)
-  const [engine, setEngine] = useState<Engine>({ state: "checking" })
   const [heard, setHeard] = useState("")
   const [said, setSaid] = useState("")
   const [typed, setTyped] = useState("")
@@ -47,9 +34,7 @@ export function Dhvani() {
   const [mic, setMic] = useState<MicMode>("cloud")
   const stopMicLevel = useRef<(() => void) | null>(null)
   const level = useRef(0)
-  const voice = useRef<SpeechSynthesisVoice | null>(null)
   const recognition = useRef<Recognition | null>(null)
-  const engineRef = useRef<MLCEngine | null>(null)
   // Hands-free: a background listener waits for "Hello Dhvani" whenever Dhvani is idle.
   const [handsFree, setHandsFree] = useState(false)
   const [waiting, setWaiting] = useState(false)
@@ -66,125 +51,44 @@ export function Dhvani() {
     setInConvo(on)
   }
 
-  const index = useMemo(() => (knowledge ? buildIndex(knowledge.chunks) : null), [knowledge])
-
-  const startEngine = useCallback(() => {
-    setEngine({ state: "loading", progress: 0, text: "Starting" })
-    loadEngine((p) => setEngine({ state: "loading", progress: p.progress, text: p.text }))
-      .then((e) => {
-        engineRef.current = e
-        setEngine({ state: "ready", engine: e })
-      })
-      .catch((err: unknown) => setEngine({ state: "error", message: err instanceof Error ? err.message : String(err) }))
+  useEffect(() => {
+    loadVoices() // the browser voice is only a fallback, but have it ready
+    preloadVoice(["yes", "dont_know", "bye"].map((l) => `/dhvani/voice/line-${l}.mp3`))
+    // ?type shows the text box instead of the mic, for demos in noisy rooms.
+    const t = setTimeout(() => setCanListen(createRecognition() !== null && !new URLSearchParams(location.search).has("type")))
+    return () => clearTimeout(t)
   }, [])
 
-  useEffect(() => {
-    fetch("/lets-talk/knowledge.json")
-      .then((r) => r.json() as Promise<DhvaniKnowledge>)
-      .then(setKnowledge)
-      .catch(() => setKnowledge({ updatedAt: "", counts: { projects: 0, articles: 0, documents: 0, chunks: 0 }, chunks: [] }))
-    loadVoices().then((v) => {
-      voice.current = pickFemaleVoice(v)
-    })
-    ;(async () => {
-      // ?type shows the text box instead of the mic, for demos in noisy rooms.
-      setCanListen(createRecognition() !== null && !new URLSearchParams(location.search).has("type"))
-      if (!(await canRunBrowserLlm())) return setEngine({ state: "unsupported" })
-      setEngine({ state: "available" })
-      // Already downloaded on an earlier visit: load from cache, no prompt needed.
-      if (await isModelCached()) startEngine()
-    })()
-  }, [startEngine])
-
-  const say = useCallback((text: string) => {
-    setSaid(text)
+  const say = useCallback((r: Reply) => {
+    setSaid(replyText(r).join(" "))
     setStatus("speaking")
-    speak(text, voice.current, {
-      onWord: () => {
-        level.current = 0.55 + Math.random() * 0.45
+    playVoice(replyAudio(r), replyText(r), {
+      onLevel: (v) => {
+        level.current = Math.max(level.current, v)
       },
       onEnd: () => setStatus("idle"),
     })
   }, [])
 
   const ask = useCallback(
-    async (question: string) => {
+    (question: string) => {
       const q = question.trim()
       if (!q) return
-      speechSynthesis?.cancel()
+      stopVoice()
       setHeard(q)
       setSaid("")
       if (handsFreeRef.current) {
         if (isGoodbye(q)) {
           setConvo(false)
-          return say(BYE)
+          return say(line("bye"))
         }
         setConvo(true)
       }
-      const chat = smallTalk(q)
-      if (chat) return say(chat)
-      if (!index) return say("Give me a second, I'm still reading Ayush's portfolio.")
-
-      setStatus("thinking")
-      const result = search(index, q)
-      console.info("[dhvani] retrieved", {
-        question: q,
-        coverage: Number(result.coverage.toFixed(2)),
-        answerable: isAnswerable(result),
-        chunks: result.results.map((r) => `${r.chunk.id} (${r.score.toFixed(1)})`),
-      })
-      // Private questions, "does he know X?" and personal questions with no real match skip the model.
-      const direct = directAnswer(index, q, result)
-      if (direct) return say(direct)
-      if (!isAnswerable(result)) return say(I_DONT_KNOW)
-
-      const llm = engineRef.current
-      // Lists of projects and articles come straight from the data: a small model blurs them.
-      if (!llm || isListAnswer(result)) return say(extractiveAnswer(index, result))
-      try {
-        // Each checked sentence is spoken as soon as it is complete; the status stays
-        // "speaking" until the last queued sentence has been said.
-        let pending = 0
-        let streaming = true
-        const finish = () => {
-          if (!streaming && pending === 0) setStatus("idle")
-        }
-        const answer = await streamAnswer(llm, q, result, (sentence) => {
-          setSaid((prev) => `${prev} ${sentence}`.trim())
-          setStatus("speaking")
-          pending++
-          speak(
-            sentence,
-            voice.current,
-            {
-              onWord: () => {
-                level.current = 0.55 + Math.random() * 0.45
-              },
-              onEnd: () => {
-                pending--
-                finish()
-              },
-            },
-            true,
-          )
-        })
-        streaming = false
-        console.info("[dhvani] llm", { model: DHVANI_MODEL.id, ...answer, speed: await llm.runtimeStatsText().catch(() => "") })
-        if (answer.spoken.length === 0) {
-          // Nothing passed: "I don't know" from the model, or a made-up first sentence.
-          return say(answer.dontKnow ? I_DONT_KNOW : extractiveAnswer(index, result))
-        }
-        finish()
-      } catch (err) {
-        // A lost GPU (out of memory, driver reset) kills the engine for good: drop to instant mode.
-        console.warn("[dhvani] llm failed, answering from the chunk", err)
-        engineRef.current = null
-        forgetEngine()
-        setEngine({ state: "error", message: err instanceof Error ? err.message : String(err) })
-        say(extractiveAnswer(index, result))
-      }
+      const r = reply(STORY_INDEX, q)
+      console.info("[dhvani] reply", { question: q, reply: r.kind === "line" ? r.line : r.ids.join(", ") })
+      say(r)
     },
-    [index, say],
+    [say],
   )
 
   const stopWake = () => {
@@ -199,7 +103,7 @@ export function Dhvani() {
 
   const listen = useCallback(() => {
     stopWake()
-    speechSynthesis?.cancel()
+    stopVoice()
     if (status === "listening") {
       recognition.current?.stop()
       return
@@ -238,7 +142,7 @@ export function Dhvani() {
         silentRef.current = 0
         return ask(question)
       }
-      if (wake.woke) return say(WOKE)
+      if (wake.woke) return say(line("yes"))
       // Chrome stops after ~8 s of silence. Give one more round to think, then end the
       // conversation and go back to waiting for the name.
       if (silentRef.current++ >= 1) setConvo(false)
@@ -272,7 +176,7 @@ export function Dhvani() {
       handsFreeRef.current = true
       setHandsFree(true)
     }
-    say(INTRO)
+    say(line("hello"))
   }, [canListen, checkMic, say, status])
 
   // Latest callbacks for the long-lived wake listener.
@@ -312,7 +216,7 @@ export function Dhvani() {
       convoRef.current = true
       setInConvo(true)
       setHeard(text.trim())
-      sayRef.current(WOKE)
+      sayRef.current(line("yes"))
     }
     r.onerror = (e) => {
       if (e.error === "not-allowed" || e.error === "service-not-allowed") {
@@ -492,7 +396,7 @@ export function Dhvani() {
             </button>
           )}
 
-          <ModeBadge engine={engine} knowledge={knowledge} mic={canListen ? mic : "none"} onLoad={startEngine} />
+          <HowItWorks mic={canListen ? mic : "none"} />
         </footer>
       )}
     </main>
@@ -507,58 +411,16 @@ const MIC_LABEL: Record<MicMode, string> = {
   none: "",
 }
 
-function ModeBadge({
-  engine,
-  knowledge,
-  mic,
-  onLoad,
-}: {
-  engine: Engine
-  knowledge: DhvaniKnowledge | null
-  mic: MicMode
-  onLoad: () => void
-}) {
-  const counts = knowledge?.counts
-  const data = counts ? `${counts.projects} projects, ${counts.articles} articles, ${counts.chunks} chunks` : "Loading portfolio"
-  let mode: React.ReactNode
-  switch (engine.state) {
-    case "ready":
-      mode = <span style={{ color: LIME }}>Browser LLM: {DHVANI_MODEL.label} on your GPU</span>
-      break
-    case "loading":
-      mode = (
-        <span>
-          {engine.text === "Warming up" ? `Warming up ${DHVANI_MODEL.label}` : `Loading ${DHVANI_MODEL.label}: ${Math.round(engine.progress * 100)}%`}
-          <span className="mx-auto mt-1.5 block h-px w-48 bg-white/15">
-            <span className="block h-px transition-all" style={{ width: `${Math.round(engine.progress * 100)}%`, backgroundColor: LIME }} />
-          </span>
-        </span>
-      )
-      break
-    case "available":
-      mode = (
-        <span>
-          Instant mode.{" "}
-          <button type="button" onClick={onLoad} className="underline underline-offset-4 hover:text-white">
-            Smarter answers: load the AI model ({DHVANI_MODEL.downloadLabel}, once)
-          </button>
-        </span>
-      )
-      break
-    case "error":
-      mode = <span title={engine.message}>Instant mode (the browser LLM could not start here)</span>
-      break
-    default:
-      mode = <span>Instant mode</span>
-  }
+function HowItWorks({ mic }: { mic: MicMode }) {
   return (
     <div className="max-w-xl text-center font-mono text-[10px] leading-relaxed text-white/40">
-      <p>{mode}</p>
       {/* The technical details stay one tap away, so the screen reads simple for visitors. */}
-      <details className="mt-1 [&_summary::-webkit-details-marker]:hidden">
+      <details className="[&_summary::-webkit-details-marker]:hidden">
         <summary className="cursor-pointer list-none underline-offset-4 hover:text-white hover:underline">How Dhvani works</summary>
         <p className="mt-1">
-          Runs in your browser. No server, $0. Knows only {data}, and says &ldquo;I don&apos;t know&rdquo; for anything else.
+          Dhvani knows Ayush&apos;s story in {DHVANI_STORY.length} parts, recorded once in her own voice. She plays the part
+          that answers your question, right in your browser. No server, $0, and &ldquo;I don&apos;t know&rdquo; for anything
+          else.
           {mic !== "none" && (
             <>
               <br />
