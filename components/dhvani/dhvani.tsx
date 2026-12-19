@@ -6,10 +6,11 @@ import { useCallback, useEffect, useRef, useState } from "react"
 import { LIME, VoiceLine, type LineMode } from "@/components/dhvani/voice-line"
 import { DHVANI_STORY } from "@/content/dhvani-story"
 import { buildStoryIndex, reply, replyAudio, replyText, type Reply } from "@/lib/dhvani/story"
-import { playVoice, preloadVoice, stopVoice } from "@/lib/dhvani/story-voice"
+import { playVoice, preloadVoice, stopVoice, unlockVoice } from "@/lib/dhvani/story-voice"
 import { findWake, isGoodbye, isQuestion } from "@/lib/dhvani/wake"
 import {
   createRecognition,
+  isIOS,
   installOnDeviceMic,
   loadVoices,
   micMode as detectMicMode,
@@ -44,6 +45,11 @@ export function Dhvani() {
   // next question, with no wake word, until a silence or "bye".
   const convoRef = useRef(false)
   const [inConvo, setInConvo] = useState(false)
+  // iPhone/iPad: Safari asks for the mic again for every new listener and hears nothing while a
+  // second mic stream is open. There Dhvani keeps one listener, opens no level meter, and skips
+  // the always-on "Hello Dhvani" listener: one tap starts a conversation that keeps going by voice.
+  const iosRef = useRef(false)
+  const [ios, setIos] = useState(false)
   const silentRef = useRef(0)
   const setConvo = (on: boolean) => {
     if (!on) silentRef.current = 0
@@ -55,7 +61,11 @@ export function Dhvani() {
     loadVoices() // the browser voice is only a fallback, but have it ready
     preloadVoice(["yes", "dont_know", "bye"].map((l) => `/dhvani/voice/line-${l}.mp3`))
     // ?type shows the text box instead of the mic, for demos in noisy rooms.
-    const t = setTimeout(() => setCanListen(createRecognition() !== null && !new URLSearchParams(location.search).has("type")))
+    iosRef.current = isIOS()
+    const t = setTimeout(() => {
+      setIos(iosRef.current)
+      setCanListen(createRecognition() !== null && !new URLSearchParams(location.search).has("type"))
+    })
     return () => clearTimeout(t)
   }, [])
 
@@ -102,6 +112,7 @@ export function Dhvani() {
   }
 
   const listen = useCallback(() => {
+    unlockVoice()
     stopWake()
     stopVoice()
     if (status === "listening") {
@@ -113,9 +124,11 @@ export function Dhvani() {
       setMic("downloading")
       installOnDeviceMic().then((ok) => setMic(ok ? "device" : "cloud"))
     }
-    const r = createRecognition(mic === "device")
+    // iOS: reuse the one listener, a new one means a new permission prompt.
+    const r = iosRef.current && recognition.current ? recognition.current : createRecognition(mic === "device")
     if (!r) return setCanListen(false)
     recognition.current = r
+    if (iosRef.current && handsFreeRef.current) setConvo(true)
     let finalText = ""
     r.onresult = (e) => {
       let interim = ""
@@ -128,7 +141,11 @@ export function Dhvani() {
       level.current = Math.max(level.current ?? 0, 0.3) // in case the mic level isn't available
     }
     r.onerror = (e) => {
-      if (e.error === "not-allowed" || e.error === "service-not-allowed") setCanListen(false)
+      if (e.error === "not-allowed" || e.error === "service-not-allowed") {
+        // iOS refuses a listener that no tap started: stop the conversation, keep the mic button.
+        if (iosRef.current) setConvo(false)
+        else setCanListen(false)
+      }
       // The on-device pack went missing: fall back to the browser's speech service.
       if (e.error === "language-not-supported" && mic === "device") setMic("cloud")
     }
@@ -151,7 +168,13 @@ export function Dhvani() {
     setHeard("")
     setSaid("")
     setStatus("listening")
-    r.start()
+    try {
+      r.start()
+    } catch {
+      setStatus("idle")
+      return setConvo(false)
+    }
+    if (iosRef.current) return
     // The line follows the real loudness of your voice while Dhvani listens.
     watchMicLevel((v) => {
       level.current = Math.max(level.current ?? 0, v)
@@ -171,11 +194,14 @@ export function Dhvani() {
 
   const begin = useCallback(() => {
     if (status !== "intro") return
+    unlockVoice()
     checkMic()
     if (canListen) {
       handsFreeRef.current = true
       setHandsFree(true)
     }
+    // iOS: no wake word there, so after hello Dhvani listens for the first question straight away.
+    if (iosRef.current && canListen) setConvo(true)
     say(line("hello"))
   }, [canListen, checkMic, say, status])
 
@@ -192,7 +218,7 @@ export function Dhvani() {
   })
 
   const startWake = useCallback(() => {
-    if (!handsFreeRef.current || wakeRef.current) return
+    if (!handsFreeRef.current || wakeRef.current || iosRef.current) return
     const r = createRecognition(micRef.current === "device")
     if (!r) return
     r.continuous = true
@@ -257,7 +283,7 @@ export function Dhvani() {
 
   // Mic already allowed on an earlier visit: skip the tap and wait for "Hello Dhvani" right away.
   useEffect(() => {
-    if (!canListen) return
+    if (!canListen || iosRef.current) return
     navigator.permissions
       ?.query({ name: "microphone" as PermissionName })
       .then((p) => {
@@ -344,7 +370,10 @@ export function Dhvani() {
                 key={s}
                 type="button"
                 disabled={status === "thinking" || status === "listening"}
-                onClick={() => ask(s)}
+                onClick={() => {
+                  unlockVoice()
+                  ask(s)
+                }}
                 className="rounded-md border border-white/15 px-3 py-1.5 text-xs text-white/70 transition hover:border-white/40 hover:text-white disabled:opacity-40"
               >
                 {s}
@@ -383,7 +412,7 @@ export function Dhvani() {
             </form>
           )}
 
-          {canListen && (
+          {canListen && !ios && (
             <button
               type="button"
               onClick={toggleHandsFree}

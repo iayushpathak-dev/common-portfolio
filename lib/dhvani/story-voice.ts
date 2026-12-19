@@ -1,4 +1,4 @@
-import { speak } from "@/lib/dhvani/voice"
+import { isIOS, speak } from "@/lib/dhvani/voice"
 
 // Plays Dhvani's recorded voice: MP3s made once in ElevenLabs and served as static files, so
 // speaking costs nothing. The line follows the real loudness of the recording. If a file can't
@@ -8,6 +8,34 @@ type Handlers = { onLevel?: (v: number) => void; onEnd?: () => void }
 
 let generation = 0
 let current: HTMLAudioElement | null = null
+// One player for every recording. iOS only lets a page play sound from an element that was
+// started by a tap, so this one is unlocked on the first tap and reused after that, even when
+// Dhvani answers a spoken question with no tap at all.
+let player: HTMLAudioElement | null = null
+let unlocked = false
+let stopCurrentMeter: () => void = () => {}
+const getPlayer = () => (player ??= new Audio())
+// 0.1 s of silence, played once inside the first tap.
+const SILENCE = "data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA="
+
+/** Call from a tap: lets Dhvani speak later without one (needed on iPhone). */
+export function unlockVoice() {
+  if (unlocked || typeof Audio === "undefined") return
+  unlocked = true
+  const audio = getPlayer()
+  audio.src = SILENCE
+  audio.play().catch(() => {})
+  if (typeof speechSynthesis !== "undefined") speechSynthesis.speak(new SpeechSynthesisUtterance(""))
+}
+
+/** On iOS the Web Audio meter can mute the recording, so the line follows a gentle pulse there. */
+function pulse(audio: HTMLAudioElement, onLevel?: (v: number) => void) {
+  if (!onLevel) return () => {}
+  const t = setInterval(() => {
+    if (!audio.paused) onLevel(0.35 + Math.random() * 0.45)
+  }, 90)
+  return () => clearInterval(t)
+}
 let ctx: AudioContext | null = null
 const sources = new WeakMap<HTMLAudioElement, MediaElementAudioSourceNode>()
 
@@ -47,11 +75,18 @@ function meter(audio: HTMLAudioElement, onLevel?: (v: number) => void) {
 function playOne(src: string, text: string, gen: number, handlers: Handlers) {
   return new Promise<void>((resolve) => {
     if (gen !== generation) return resolve()
-    const audio = new Audio(src)
+    const audio = getPlayer()
+    audio.src = src
     current = audio
-    const stopMeter = meter(audio, handlers.onLevel)
+    const stopMeter = isIOS() ? pulse(audio, handlers.onLevel) : meter(audio, handlers.onLevel)
+    stopCurrentMeter = stopMeter
     let fellBack = false
     const done = () => {
+      // An interrupted play also lands here; the shared player then belongs to the new one.
+      if (gen === generation) {
+        audio.onended = null
+        audio.onerror = null
+      }
       stopMeter()
       if (current === audio) current = null
       resolve()
@@ -59,6 +94,8 @@ function playOne(src: string, text: string, gen: number, handlers: Handlers) {
     const fallback = () => {
       if (fellBack || gen !== generation) return done()
       fellBack = true
+      audio.onended = null
+      audio.onerror = null
       stopMeter()
       console.info("[dhvani] recording failed, using the browser voice", src)
       speak(text, null, { onWord: () => handlers.onLevel?.(0.55 + Math.random() * 0.45), onEnd: done })
@@ -72,6 +109,8 @@ function playOne(src: string, text: string, gen: number, handlers: Handlers) {
 /** Stops whatever Dhvani is saying. */
 export function stopVoice() {
   generation++
+  stopCurrentMeter()
+  stopCurrentMeter = () => {}
   current?.pause()
   current = null
   if (typeof speechSynthesis !== "undefined") speechSynthesis.cancel()
