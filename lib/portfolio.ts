@@ -2,6 +2,7 @@
 // articles live in content/ (see content/types.ts). Both are indexed for the AI assistant.
 
 import {
+  AudioLines,
   Blocks,
   Building,
   Briefcase,
@@ -201,6 +202,7 @@ export const PORTFOLIO = {
     blog: { label: "Blog", href: "/blog", icon: Newspaper },
     resume: { label: "Resume", href: "/resume", icon: FileText },
     assistant: { label: "AI Assistant", href: "/assistant", icon: Sparkles },
+    dhvani: { label: "Dhvani", href: "/lets-talk", icon: AudioLines },
   },
 
   header: {
