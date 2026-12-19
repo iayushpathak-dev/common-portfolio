@@ -4,7 +4,7 @@ import Link from "next/link"
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 
 import { LIME, VoiceLine, type LineMode } from "@/components/dhvani/voice-line"
-import { canRunBrowserLlm, DHVANI_MODEL, generateAnswer, isModelCached, loadEngine } from "@/lib/dhvani/llm"
+import { canRunBrowserLlm, DHVANI_MODEL, forgetEngine, generateAnswer, isModelCached, loadEngine } from "@/lib/dhvani/llm"
 import { buildIndex, extractiveAnswer, I_DONT_KNOW, isAnswerable, search, smallTalk } from "@/lib/dhvani/retrieve"
 import type { DhvaniKnowledge } from "@/lib/dhvani/types"
 import { createRecognition, loadVoices, pickFemaleVoice, speak, type Recognition } from "@/lib/dhvani/voice"
@@ -56,7 +56,8 @@ export function Dhvani() {
       voice.current = pickFemaleVoice(v)
     })
     ;(async () => {
-      setCanListen(createRecognition() !== null)
+      // ?type shows the text box instead of the mic, for demos in noisy rooms.
+      setCanListen(createRecognition() !== null && !new URLSearchParams(location.search).has("type"))
       if (!(await canRunBrowserLlm())) return setEngine({ state: "unsupported" })
       setEngine({ state: "available" })
       // Already downloaded on an earlier visit: load from cache, no prompt needed.
@@ -103,7 +104,11 @@ export function Dhvani() {
         console.info("[dhvani] llm", { model: DHVANI_MODEL.id, ms: Math.round(performance.now() - started), answer })
         say(answer)
       } catch (err) {
+        // A lost GPU (out of memory, driver reset) kills the engine for good: drop to instant mode.
         console.warn("[dhvani] llm failed, answering from the chunk", err)
+        engineRef.current = null
+        forgetEngine()
+        setEngine({ state: "error", message: err instanceof Error ? err.message : String(err) })
         say(extractiveAnswer(index, result))
       }
     },
@@ -261,7 +266,10 @@ function ModeBadge({ engine, knowledge, onLoad }: { engine: Engine; knowledge: D
     case "loading":
       mode = (
         <span>
-          Loading {DHVANI_MODEL.label}: {Math.round(engine.progress * 100)}%
+          {engine.text === "Warming up" ? `Warming up ${DHVANI_MODEL.label}` : `Loading ${DHVANI_MODEL.label}: ${Math.round(engine.progress * 100)}%`}
+          <span className="mx-auto mt-1.5 block h-px w-48 bg-white/15">
+            <span className="block h-px transition-all" style={{ width: `${Math.round(engine.progress * 100)}%`, backgroundColor: LIME }} />
+          </span>
         </span>
       )
       break

@@ -5,11 +5,14 @@ import { contextFor, I_DONT_KNOW, speakable, trimWords, type SearchResult } from
 // Browser LLM mode: an open model runs on the visitor's GPU through WebGPU (WebLLM). The
 // weights download once from Hugging Face and stay in the browser cache. No server, $0.
 
+// First pick was Qwen2.5 1.5B. On a laptop with an Intel Iris Xe GPU its first answer ran for
+// 28 seconds and then Windows reset the GPU (DXGI_ERROR_DEVICE_HUNG, "Device was lost"). The
+// 0.5B model with a shorter context fits integrated GPUs, which is what most visitors have.
 export const DHVANI_MODEL = {
-  id: "Qwen2.5-1.5B-Instruct-q4f16_1-MLC",
-  label: "Qwen2.5 1.5B Instruct",
+  id: "Qwen2.5-0.5B-Instruct-q4f16_1-MLC",
+  label: "Qwen2.5 0.5B Instruct",
   /** Rounded download size, shown before the visitor opts in. */
-  downloadLabel: "about 1 GB",
+  downloadLabel: "about 280 MB",
 } as const
 
 export type LoadProgress = { progress: number; text: string }
@@ -34,11 +37,24 @@ export function loadEngine(onProgress: (p: LoadProgress) => void): Promise<MLCEn
         initProgressCallback: (r) => onProgress({ progress: r.progress, text: r.text }),
       }),
     )
+    .then(async (engine) => {
+      // Warm-up: the first generation compiles the GPU shaders. Doing it now, while the loading
+      // text is still on screen, keeps the visitor's first real question fast.
+      onProgress({ progress: 1, text: "Warming up" })
+      await engine.chat.completions.create({ messages: [{ role: "user", content: "Hi" }], max_tokens: 1 })
+      await engine.resetChat()
+      return engine
+    })
     .catch((error) => {
       enginePromise = null
       throw error
     })
   return enginePromise
+}
+
+/** After a lost GPU device the engine is unusable; the next load starts from scratch. */
+export function forgetEngine() {
+  enginePromise = null
 }
 
 export async function isModelCached() {
@@ -57,7 +73,7 @@ export async function generateAnswer(engine: MLCEngine, question: string, result
   const reply = await engine.chat.completions.create({
     messages: [
       { role: "system", content: SYSTEM_PROMPT },
-      { role: "user", content: `CONTEXT:\n${contextFor(result)}\n\nQUESTION: ${question}` },
+      { role: "user", content: `CONTEXT:\n${contextFor(result, 1500)}\n\nQUESTION: ${question}` },
     ],
     temperature: 0.1,
     max_tokens: 90,
