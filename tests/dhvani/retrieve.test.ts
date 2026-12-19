@@ -18,6 +18,7 @@ const IN_SCOPE = [
   "How can I contact him?",
   "Has he worked with Next.js?",
   "What is the liveness verification project?",
+  "Does Ayush know Python?",
 ]
 
 const OUT_OF_SCOPE = [

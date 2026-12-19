@@ -11,7 +11,7 @@ export type FaqEntry = {
   tags: string[]
 }
 
-export const FAQ_UPDATED_AT = "2026-11-24"
+export const FAQ_UPDATED_AT = "2026-12-19"
 
 export const FAQ: FaqEntry[] = [
   {
@@ -67,6 +67,15 @@ export const FAQ: FaqEntry[] = [
       "React.js and Next.js (App Router and Pages Router) with JavaScript and TypeScript. For state: Zustand, React Query, Redux and Context. For styling: Tailwind CSS and Material UI. On the architecture side: SSR, SSG, ISR, CSR, Server Components, Server Actions, BFF with Route Handlers, REST and gRPC.",
     href: "/resume",
     tags: ["Skills"],
+  },
+  {
+    id: "python",
+    question: "Do you know Python?",
+    variants: ["Does Ayush know Python?", "Can you code in Python?", "Are you a Python developer?", "Do you work with Python?"],
+    answer:
+      "I know the basics of Python, enough to follow and build AI projects while I learn the concepts. My main work is React, Next.js, JavaScript and TypeScript. I'm a frontend developer, not a Python developer.",
+    href: "/about",
+    tags: ["Skills", "Python"],
   },
   {
     id: "open-to-work",
