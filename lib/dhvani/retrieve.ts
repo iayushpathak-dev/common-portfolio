@@ -276,3 +276,38 @@ export function contextFor(result: SearchResult, maxChars = 2400) {
   }
   return parts.join("\n\n")
 }
+
+/** Words a grounded spoken answer may use even if the chunks don't. */
+const FREE_WORDS = new Set(
+  ["work", "worked", "works", "build", "built", "builds", "written", "wrote", "writes", "focus", "focusing", "specifically",
+   "also", "discussed", "including", "company", "years", "year", "since", "currently", "experience", "role", "known"].map(stem),
+)
+
+/**
+ * Checks a model answer against the chunks it was given. Every name, acronym and number must
+ * appear in the context, and almost every other content word too. A small model that "fills
+ * in" (RAG = "Recurrent Attention Graph") fails this check and the chunk is read out instead.
+ */
+export function isGrounded(answer: string, context: string, question: string): boolean {
+  const known = new Set([...tokenize(context), ...tokenize(question)])
+  const lowerContext = context.toLowerCase()
+
+  // Names, acronyms and numbers: exact presence in the context.
+  const strict = answer
+    .split(/\s+/)
+    .map((w) => w.replace(/^[^A-Za-z0-9+#]+|[^A-Za-z0-9+#]+$/g, ""))
+    .filter((w, i, all) => w && (/\d/.test(w) || (/^[A-Z]/.test(w) && i > 0 && !/[.!?]$/.test(all[i - 1]))))
+    .filter((w) => !["I", "He", "His", "Ayush", "Dhvani", "AI"].includes(w))
+  if (strict.some((w) => !lowerContext.includes(w.toLowerCase()) && !question.toLowerCase().includes(w.toLowerCase())))
+    return false
+
+  const words = tokenize(answer).filter((w) => !FREE_WORDS.has(w))
+  if (words.length === 0) return true
+  const unknown = words.filter((w) => !known.has(w))
+  return unknown.length / words.length <= 0.2
+}
+
+/** List questions ("what have you written about RAG?") are answered from data, never by the model. */
+export function isListAnswer(result: SearchResult) {
+  return result.results[0]?.chunk.id.startsWith("index-") ?? false
+}

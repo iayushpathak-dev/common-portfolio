@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 
 import { buildDhvaniKnowledge } from "@/lib/dhvani/knowledge"
-import { buildIndex, extractiveAnswer, I_DONT_KNOW, isAnswerable, search, smallTalk } from "@/lib/dhvani/retrieve"
+import { buildIndex, extractiveAnswer, I_DONT_KNOW, isAnswerable, isGrounded, search, smallTalk } from "@/lib/dhvani/retrieve"
 
 const knowledge = buildDhvaniKnowledge()
 const index = buildIndex(knowledge.chunks)
@@ -54,5 +54,36 @@ describe("Dhvani retrieval", () => {
     expect(smallTalk("hello")).toMatch(/Dhvani/)
     expect(smallTalk("Who are you?")).toMatch(/Dhvani/)
     expect(smallTalk("What projects?")).toBeNull()
+  })
+})
+
+describe("grounding check", () => {
+  // Real answers from Qwen2.5 0.5B in the browser, 19 Dec 2026.
+  const ctxFor = (q: string) => {
+    const r = search(index, q)
+    return r.results.map((x) => x.chunk.text).join("\n\n")
+  }
+
+  it("rejects the invented expansion of RAG", () => {
+    const q = "What has Ayush written about RAG?"
+    expect(
+      isGrounded(
+        "Ayush has written about RAG, specifically focusing on the development and implementation of a RAG (Recurrent Attention Graph) system.",
+        ctxFor(q),
+        q,
+      ),
+    ).toBe(false)
+  })
+
+  it("accepts answers that only restate the context", () => {
+    const q = "Where does Ayush work?"
+    expect(isGrounded("Ayush works at FITPASS, the company he has been with since November 2022.", ctxFor(q), q)).toBe(true)
+    const q2 = "How many years of experience does he have?"
+    expect(isGrounded("6 years", ctxFor(q2), q2)).toBe(true)
+  })
+
+  it("rejects an invented employer", () => {
+    const q = "Where does Ayush work?"
+    expect(isGrounded("Ayush works at Google as a Staff Engineer since 2019.", ctxFor(q), q)).toBe(false)
   })
 })

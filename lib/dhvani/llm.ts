@@ -1,6 +1,6 @@
 import type { MLCEngine } from "@mlc-ai/web-llm"
 
-import { contextFor, I_DONT_KNOW, speakable, trimWords, type SearchResult } from "@/lib/dhvani/retrieve"
+import { contextFor, I_DONT_KNOW, isGrounded, speakable, trimWords, type SearchResult } from "@/lib/dhvani/retrieve"
 
 // Browser LLM mode: an open model runs on the visitor's GPU through WebGPU (WebLLM). The
 // weights download once from Hugging Face and stay in the browser cache. No server, $0.
@@ -69,16 +69,21 @@ Rules:
 - Talk about Ayush in the third person (he, his).
 - One or two short sentences, at most 35 words. Plain words. No lists, no links, no Markdown.`
 
-export async function generateAnswer(engine: MLCEngine, question: string, result: SearchResult): Promise<string> {
+export type LlmAnswer = { text: string; grounded: boolean; raw: string }
+
+/** Returns the model's answer and whether it passed the grounding check against its context. */
+export async function generateAnswer(engine: MLCEngine, question: string, result: SearchResult): Promise<LlmAnswer> {
+  const context = contextFor(result, 1500)
   const reply = await engine.chat.completions.create({
     messages: [
       { role: "system", content: SYSTEM_PROMPT },
-      { role: "user", content: `CONTEXT:\n${contextFor(result, 1500)}\n\nQUESTION: ${question}` },
+      { role: "user", content: `CONTEXT:\n${context}\n\nQUESTION: ${question}` },
     ],
     temperature: 0.1,
     max_tokens: 90,
   })
-  const text = speakable(reply.choices[0]?.message?.content ?? "")
-  if (!text || /\bI (don't|do not) know\b/i.test(text)) return I_DONT_KNOW
-  return trimWords(text, 45)
+  const raw = speakable(reply.choices[0]?.message?.content ?? "")
+  if (!raw || /\bI (don't|do not) know\b/i.test(raw)) return { text: I_DONT_KNOW, grounded: true, raw }
+  const text = trimWords(raw, 45)
+  return { text, grounded: isGrounded(text, context, question), raw }
 }

@@ -5,7 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 
 import { LIME, VoiceLine, type LineMode } from "@/components/dhvani/voice-line"
 import { canRunBrowserLlm, DHVANI_MODEL, forgetEngine, generateAnswer, isModelCached, loadEngine } from "@/lib/dhvani/llm"
-import { buildIndex, extractiveAnswer, I_DONT_KNOW, isAnswerable, search, smallTalk } from "@/lib/dhvani/retrieve"
+import { buildIndex, extractiveAnswer, I_DONT_KNOW, isAnswerable, isListAnswer, search, smallTalk } from "@/lib/dhvani/retrieve"
 import type { DhvaniKnowledge } from "@/lib/dhvani/types"
 import { createRecognition, loadVoices, pickFemaleVoice, speak, type Recognition } from "@/lib/dhvani/voice"
 import type { MLCEngine } from "@mlc-ai/web-llm"
@@ -97,12 +97,14 @@ export function Dhvani() {
       if (!isAnswerable(result)) return say(I_DONT_KNOW)
 
       const llm = engineRef.current
-      if (!llm) return say(extractiveAnswer(index, result))
+      // Lists of projects and articles come straight from the data: a small model blurs them.
+      if (!llm || isListAnswer(result)) return say(extractiveAnswer(index, result))
       try {
         const started = performance.now()
         const answer = await generateAnswer(llm, q, result)
-        console.info("[dhvani] llm", { model: DHVANI_MODEL.id, ms: Math.round(performance.now() - started), answer })
-        say(answer)
+        console.info("[dhvani] llm", { model: DHVANI_MODEL.id, ms: Math.round(performance.now() - started), ...answer })
+        // The grounding check failed: read the matching chunk instead of a made-up sentence.
+        say(answer.grounded ? answer.text : extractiveAnswer(index, result))
       } catch (err) {
         // A lost GPU (out of memory, driver reset) kills the engine for good: drop to instant mode.
         console.warn("[dhvani] llm failed, answering from the chunk", err)
@@ -239,7 +241,7 @@ export function Dhvani() {
               <input
                 value={typed}
                 onChange={(e) => setTyped(e.target.value)}
-                placeholder="This browser can't listen. Type a question"
+                placeholder="Type a question for Dhvani"
                 className="flex-1 rounded-md border border-white/20 bg-transparent px-3 py-2.5 text-sm text-white placeholder:text-white/35 focus:border-white/50 focus:outline-none"
               />
               <button type="submit" className="rounded-md px-4 text-sm font-semibold text-black" style={{ backgroundColor: LIME }}>
