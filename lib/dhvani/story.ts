@@ -25,7 +25,25 @@ export function buildStoryIndex(story: StoryPart[] = DHVANI_STORY): DhvaniIndex 
 
 const GREETING = /^(hi|hello|hey|hii+|namaste|good (morning|afternoon|evening))\b[\s!.?]*(dhvani|dhwani)?[\s!.?]*$/i
 const THANKS = /^(ok(ay)?[\s,]+)?(thanks|thank you|thank u|shukriya|dhanyavaad|great|nice|cool|awesome|perfect)\b/i
-const EVERYTHING = /\b(tell me everything|everything about|all about (him|ayush)|full story|whole story|his story|complete story|tell me (all|more) about (him|ayush)|sab kuch)\b/i
+const EVERYTHING = /\b(tell me everything|everything about|full story|whole story|his story|complete story|sab kuch)\b/i
+// "Tell me more about Ayush" is the whole story, but only when nothing follows: "Tell me more
+// about Ayush project" is about his projects.
+const ALL_ABOUT_HIM = /^(tell me )?(all|more) about (him|ayush)( pathak)?[\s?.!]*$/i
+
+// "What has he built?", "his projects", "Ayush ke projects batao": a short tour of his main work.
+// Only when the question names nothing more specific ("latest project", "the store").
+const PROJECT_WORDS = new Set(["project", "projects", "work", "portfolio", "products", "apps", "things"])
+const BUILD_VERBS = /\b(built|build|made|make|created|create|worked on)\b/i
+const PROJECT_FILLER = new Set(
+  "tell me more about please can you could show what are is his ayush ayush's ayushs pathak pathak's the all of some list give a few main major key has he did does do done so far any ke kya hai batao bataiye built build made make created create worked on".split(" "),
+)
+export const PROJECT_TOUR = ["biggest-project", "fitpass-website", "nutrition", "face-check-in", "portfolio-assistant"]
+function isProjectsQuestion(q: string): boolean {
+  const words = q.toLowerCase().replace(/[^a-z' ]/g, " ").split(/\s+/).filter(Boolean)
+  const left = words.filter((w) => !PROJECT_FILLER.has(w))
+  const named = words.some((w) => PROJECT_WORDS.has(w))
+  return left.every((w) => PROJECT_WORDS.has(w)) && (named || (BUILD_VERBS.test(q) && /\b(he|ayush)\b/i.test(q)))
+}
 /** Phrases plain word search gets wrong ("open to work" is not about his work). */
 const RULES: [RegExp, string][] = [
   [/\b(how (were|was|are) you (built|made|created)|how do you work|who (made|built|created|designed) you|what model)\b/i, "how-dhvani-was-built"],
@@ -45,9 +63,10 @@ export function reply(index: DhvaniIndex, question: string): Reply {
   if (GREETING.test(q)) return { kind: "line", line: "hello" }
   if (THANKS.test(q)) return { kind: "line", line: "bye" }
   if (ABOUT_AYUSH_PRIVATE.test(q)) return { kind: "line", line: "private" }
-  if (EVERYTHING.test(q)) return { kind: "part", ids: FULL_STORY }
+  if (EVERYTHING.test(q) || ALL_ABOUT_HIM.test(q)) return { kind: "part", ids: FULL_STORY }
   for (const [pattern, id] of RULES) if (pattern.test(q)) return { kind: "part", ids: [id] }
   if (ABOUT_HIM_ONLY.test(q)) return { kind: "part", ids: ["intro"] }
+  if (isProjectsQuestion(q)) return { kind: "part", ids: PROJECT_TOUR }
 
   const result = search(index, q, 2)
   const top = result.results[0]
