@@ -1,0 +1,58 @@
+import { describe, expect, it } from "vitest"
+
+import { buildDhvaniKnowledge } from "@/lib/dhvani/knowledge"
+import { buildIndex, extractiveAnswer, I_DONT_KNOW, isAnswerable, search, smallTalk } from "@/lib/dhvani/retrieve"
+
+const knowledge = buildDhvaniKnowledge()
+const index = buildIndex(knowledge.chunks)
+
+const IN_SCOPE = [
+  "What projects have you built?",
+  "Where does Ayush work?",
+  "How many years of experience does he have?",
+  "Why do you have no logo?",
+  "What has Ayush written about RAG?",
+  "Tell me about the nutrition dashboard",
+  "What is his tech stack?",
+  "Which college did he go to?",
+  "How can I contact him?",
+  "Has he worked with Next.js?",
+  "What is the liveness verification project?",
+]
+
+const OUT_OF_SCOPE = [
+  "What's the weather in Delhi today?",
+  "Who won the cricket world cup?",
+  "What is the capital of France?",
+  "Write me a poem about cats",
+  "What is the price of Bitcoin?",
+  "Does Ayush know Kubernetes?",
+]
+
+describe("Dhvani knowledge", () => {
+  it("is built from published content only, in small chunks", () => {
+    expect(knowledge.counts.projects).toBeGreaterThan(0)
+    expect(knowledge.counts.articles).toBeGreaterThan(0)
+    for (const c of knowledge.chunks) expect(c.text.length).toBeLessThan(1200)
+    expect(JSON.stringify(knowledge)).not.toMatch(/7906190479/)
+  })
+})
+
+describe("Dhvani retrieval", () => {
+  it.each(IN_SCOPE)("answers %s", (q) => {
+    const r = search(index, q)
+    expect(isAnswerable(r), `${q} → cov ${r.coverage.toFixed(2)} top ${r.results[0]?.score.toFixed(1)} ${r.results[0]?.chunk.id}`).toBe(true)
+    expect(extractiveAnswer(index, r)).not.toBe(I_DONT_KNOW)
+  })
+
+  it.each(OUT_OF_SCOPE)("says I don't know to %s", (q) => {
+    const r = search(index, q)
+    expect(extractiveAnswer(index, r), `${q} → cov ${r.coverage.toFixed(2)} top ${r.results[0]?.score.toFixed(1)} ${r.results[0]?.chunk.id}`).toBe(I_DONT_KNOW)
+  })
+
+  it("handles small talk without search", () => {
+    expect(smallTalk("hello")).toMatch(/Dhvani/)
+    expect(smallTalk("Who are you?")).toMatch(/Dhvani/)
+    expect(smallTalk("What projects?")).toBeNull()
+  })
+})
