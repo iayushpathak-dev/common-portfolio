@@ -143,9 +143,10 @@ function Highlights() {
       <SectionTitle icon={Zap}>{copy.highlightsTitle}</SectionTitle>
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-2 2xl:grid-cols-4">
         {highlights.map(({ value, label, icon: Icon }) => (
-          <div key={label} className="flex flex-col items-center gap-1 rounded-xl border bg-background/40 p-3 text-center">
+          <div key={label} className="@container flex min-w-0 flex-col items-center gap-1 rounded-xl border bg-background/40 p-3 text-center">
             <Icon className="size-6 text-violet-500 dark:text-violet-300" />
-            <span className="text-2xl font-bold">{value}</span>
+            {/* Scales with the card, so long values like "60,000+" never spill out of narrow cards. */}
+            <span className="text-[clamp(1rem,20cqw,1.5rem)] leading-tight font-bold whitespace-nowrap">{value}</span>
             <span className="text-xs text-muted-foreground">{label}</span>
           </div>
         ))}

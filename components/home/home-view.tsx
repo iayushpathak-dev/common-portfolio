@@ -2,6 +2,7 @@ import Link from "next/link"
 import { ArrowRight, Briefcase, Code, Download, FolderOpen, GraduationCap, Mail, MessageSquare, Newspaper, Quote, Sparkles } from "lucide-react"
 
 import { LatestPosts } from "@/components/blog/blog-list"
+import { DhvaniBanner } from "@/components/dhvani/dhvani-banner"
 import { EvidenceBadge } from "@/components/content/content-badges"
 import { FeaturedProjects } from "@/components/projects/project-browser"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
@@ -24,6 +25,7 @@ export function HomeView() {
   return (
     <div className="flex flex-col gap-8 lg:gap-10">
       <Hero />
+      <DhvaniBanner />
       <WhatIDo />
 
       <Section icon={FolderOpen} title={copy.featuredTitle} subtitle={copy.featuredSubtitle} href={pages.projects.href} linkLabel={copy.viewAllProjects}>
