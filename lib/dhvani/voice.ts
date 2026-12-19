@@ -79,6 +79,16 @@ export type Recognition = {
   onerror: ((e: { error: string }) => void) | null
 }
 
+/**
+ * iPhone and iPad (iPadOS reports itself as a Mac with touch). Safari there asks for the mic
+ * again for every new listener and goes deaf when a second mic stream is open at the same time,
+ * so Dhvani uses one listener and no level meter on these devices.
+ */
+export function isIOS(): boolean {
+  if (typeof navigator === "undefined") return false
+  return /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1)
+}
+
 export function createRecognition(processLocally = false): Recognition | null {
   if (typeof window === "undefined") return null
   const w = window as unknown as { SpeechRecognition?: new () => Recognition; webkitSpeechRecognition?: new () => Recognition }

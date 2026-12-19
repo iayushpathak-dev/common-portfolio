@@ -3,17 +3,32 @@ import { existsSync, readFileSync } from "node:fs"
 import { describe, expect, it } from "vitest"
 
 import { DHVANI_LINES, DHVANI_STORY } from "@/content/dhvani-story"
-import { buildStoryIndex, reply, replyAudio } from "@/lib/dhvani/story"
+import { buildStoryIndex, PROJECT_TOUR, reply, replyAudio } from "@/lib/dhvani/story"
 
 const index = buildStoryIndex()
 const said = (q: string) => {
   const r = reply(index, q)
-  return r.kind === "line" ? `line:${r.line}` : r.ids.length > 1 ? "full-story" : r.ids[0]
+  if (r.kind === "line") return `line:${r.line}`
+  if (r.ids.join() === PROJECT_TOUR.join()) return "projects"
+  return r.ids.length > 1 ? "full-story" : r.ids[0]
 }
 
 // Straight and roundabout ways of asking, with the part that should answer.
 const CASES: [string, string][] = [
   ["Who is Ayush?", "intro"],
+  // Asked on an iPhone and answered with the whole story: "more about Ayush" + a topic is the topic.
+  ["Tell me more about Ayush project", "projects"],
+  ["Tell me more about Ayush", "full-story"],
+  ["Tell me about Ayush projects", "projects"],
+  ["What has he built?", "projects"],
+  ["What has Ayush made?", "projects"],
+  ["Tell me about his work", "projects"],
+  ["What projects has he done?", "projects"],
+  ["Show me his projects", "projects"],
+  ["Ayush ke projects batao", "projects"],
+  ["tell me more about his project", "projects"],
+  ["What is his latest project?", "biggest-project"],
+  ["Tell me more about the store", "store"],
   ["Tell me about him", "intro"],
   ["Where is he from?", "roots"],
   ["Which city does he live in?", "roots"],
