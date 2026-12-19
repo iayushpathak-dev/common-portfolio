@@ -4,7 +4,24 @@ import { isIOS, speak } from "@/lib/dhvani/voice"
 // speaking costs nothing. The line follows the real loudness of the recording. If a file can't
 // play (offline, autoplay blocked), the browser's own voice says the same words instead.
 
-type Handlers = { onLevel?: (v: number) => void; onEnd?: () => void }
+type Handlers = {
+  onLevel?: (v: number) => void
+  /** Which recording is playing and how far through it (0..1), for word-by-word captions. */
+  onProgress?: (part: number, done: number) => void
+  onEnd?: () => void
+}
+
+/** Reports playback position every frame while the audio plays. */
+function track(audio: HTMLAudioElement, part: number, onProgress?: Handlers["onProgress"]) {
+  if (!onProgress) return () => {}
+  let frame = 0
+  const tick = () => {
+    if (audio.duration > 0 && Number.isFinite(audio.duration)) onProgress(part, Math.min(1, audio.currentTime / audio.duration))
+    frame = requestAnimationFrame(tick)
+  }
+  frame = requestAnimationFrame(tick)
+  return () => cancelAnimationFrame(frame)
+}
 
 let generation = 0
 let current: HTMLAudioElement | null = null
@@ -85,17 +102,24 @@ function meter(audio: HTMLAudioElement, onLevel?: (v: number) => void) {
   }
 }
 
-function playOne(src: string, text: string, gen: number, handlers: Handlers) {
+function playOne(src: string, text: string, part: number, gen: number, handlers: Handlers) {
   return new Promise<void>((resolve) => {
     if (gen !== generation) return resolve()
     const audio = getPlayer()
     setAudioSession("playback")
     audio.src = src
     current = audio
-    const stopMeter = isIOS() ? pulse(audio, handlers.onLevel) : meter(audio, handlers.onLevel)
+    handlers.onProgress?.(part, 0)
+    const stopLevel = isIOS() ? pulse(audio, handlers.onLevel) : meter(audio, handlers.onLevel)
+    const stopTrack = track(audio, part, handlers.onProgress)
+    const stopMeter = () => {
+      stopLevel()
+      stopTrack()
+    }
     stopCurrentMeter = stopMeter
     let fellBack = false
     const done = () => {
+      if (gen === generation) handlers.onProgress?.(part, 1)
       // An interrupted play also lands here; the shared player then belongs to the new one.
       if (gen === generation) {
         audio.onended = null
@@ -112,6 +136,7 @@ function playOne(src: string, text: string, gen: number, handlers: Handlers) {
       audio.onerror = null
       stopMeter()
       console.info("[dhvani] recording failed, using the browser voice", src)
+      handlers.onProgress?.(part, 1) // the browser voice has no timing: show the whole part
       speak(text, null, { onWord: () => handlers.onLevel?.(0.55 + Math.random() * 0.45), onEnd: done })
     }
     audio.onended = done
@@ -135,7 +160,7 @@ export function playVoice(srcs: string[], texts: string[], handlers: Handlers = 
   stopVoice()
   const gen = generation
   ;(async () => {
-    for (let i = 0; i < srcs.length && gen === generation; i++) await playOne(srcs[i], texts[i] ?? "", gen, handlers)
+    for (let i = 0; i < srcs.length && gen === generation; i++) await playOne(srcs[i], texts[i] ?? "", i, gen, handlers)
     if (gen === generation) handlers.onEnd?.()
   })()
 }
