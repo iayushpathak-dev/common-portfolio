@@ -1,6 +1,7 @@
 import "server-only"
 
 import { publishedArticles, publishedProjects } from "@/content"
+import { ABOUT_AYUSH_FACTS, ABOUT_AYUSH_OPEN, ABOUT_AYUSH_UPDATED_AT, NOT_SHARED_YET, type AboutEntry } from "@/content/about-ayush"
 import { buildKnowledgeDocuments } from "@/lib/rag/documents"
 import { chunkDocument } from "@/lib/rag/chunk"
 import { absoluteUrl } from "@/lib/site"
@@ -33,11 +34,31 @@ function identityDocument(): KnowledgeDocument {
   }
 }
 
+/** One fact about Ayush per document, already in the third person Dhvani speaks in. */
+function aboutDocument(entry: AboutEntry): KnowledgeDocument {
+  return {
+    // Unfilled entries rank lower, so a real fact always wins over "not shared yet".
+    id: entry.answer ? `about-${entry.id}` : `about-open-${entry.id}`,
+    title: entry.question,
+    url: absoluteUrl("/about"),
+    contentType: "profile",
+    tags: ["About"],
+    categories: ["About Ayush"],
+    publicationStatus: "published",
+    updatedAt: ABOUT_AYUSH_UPDATED_AT,
+    text: [`Question: ${entry.question}`, `Also asked as: ${entry.variants.join(" | ")}`, `Answer: ${entry.answer || NOT_SHARED_YET}`].join("\n"),
+  }
+}
+
 /** Long article bodies make answers slow and wordy when spoken, so chunks stay small. */
 const MAX_CHARS = 700
 
 export function buildDhvaniKnowledge(): DhvaniKnowledge {
-  const docs = [identityDocument(), ...buildKnowledgeDocuments()]
+  const docs = [
+    identityDocument(),
+    ...[...ABOUT_AYUSH_FACTS, ...ABOUT_AYUSH_OPEN].map(aboutDocument),
+    ...buildKnowledgeDocuments(),
+  ]
   const chunks: DhvaniChunk[] = docs.flatMap((doc) =>
     chunkDocument(doc, { maxChars: MAX_CHARS, overlapChars: 160 }).map((c) => ({
       id: c.id,

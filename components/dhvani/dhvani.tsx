@@ -5,7 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 
 import { LIME, VoiceLine, type LineMode } from "@/components/dhvani/voice-line"
 import { canRunBrowserLlm, DHVANI_MODEL, forgetEngine, isModelCached, streamAnswer, loadEngine } from "@/lib/dhvani/llm"
-import { buildIndex, extractiveAnswer, I_DONT_KNOW, isAnswerable, isListAnswer, search, smallTalk } from "@/lib/dhvani/retrieve"
+import { buildIndex, directAnswer, extractiveAnswer, I_DONT_KNOW, isAnswerable, isListAnswer, search, smallTalk } from "@/lib/dhvani/retrieve"
 import type { DhvaniKnowledge } from "@/lib/dhvani/types"
 import { findWake, isGoodbye, isQuestion } from "@/lib/dhvani/wake"
 import {
@@ -33,7 +33,8 @@ type Engine =
 const INTRO = "I don't have a logo. I only have a voice. Ask me anything about Ayush's work."
 const WOKE = "Yes?"
 const BYE = "Okay. Say Hello Dhvani when you need me."
-const SUGGESTIONS = ["Why don't you have a logo?", "What projects has Ayush built?", "Where does he work?", "What's the weather today?"]
+// What recruiters and visitors ask first.
+const SUGGESTIONS = ["Who is Ayush?", "What has he built?", "Is he open to work?", "Does he know Next.js?"]
 
 export function Dhvani() {
   const [status, setStatus] = useState<Status>("intro")
@@ -132,6 +133,9 @@ export function Dhvani() {
         answerable: isAnswerable(result),
         chunks: result.results.map((r) => `${r.chunk.id} (${r.score.toFixed(1)})`),
       })
+      // Private questions, "does he know X?" and personal questions with no real match skip the model.
+      const direct = directAnswer(index, q, result)
+      if (direct) return say(direct)
       if (!isAnswerable(result)) return say(I_DONT_KNOW)
 
       const llm = engineRef.current
@@ -480,9 +484,11 @@ export function Dhvani() {
               type="button"
               onClick={toggleHandsFree}
               aria-pressed={handsFree}
-              className="font-mono text-[11px] text-white/50 underline-offset-4 hover:text-white hover:underline"
+              title={handsFree ? "Say \u201cHello Dhvani\u201d once, then just keep talking. Tap to turn off." : "Tap to talk without touching anything"}
+              className="flex items-center gap-2 rounded-full border border-white/15 px-3 py-1 text-[11px] text-white/60 transition hover:border-white/40 hover:text-white"
             >
-              {handsFree ? "Hands-free on: say \u201cHello Dhvani\u201d anytime. Turn off" : "Turn on hands-free (\u201cHello Dhvani\u201d)"}
+              <span className="size-1.5 rounded-full" style={{ backgroundColor: handsFree ? LIME : "rgba(255,255,255,0.3)" }} />
+              {handsFree ? "Hands-free on" : "Hands-free off"}
             </button>
           )}
 
@@ -534,7 +540,7 @@ function ModeBadge({
         <span>
           Instant mode.{" "}
           <button type="button" onClick={onLoad} className="underline underline-offset-4 hover:text-white">
-            Load the browser LLM ({DHVANI_MODEL.downloadLabel}, one time)
+            Smarter answers: load the AI model ({DHVANI_MODEL.downloadLabel}, once)
           </button>
         </span>
       )
@@ -546,16 +552,21 @@ function ModeBadge({
       mode = <span>Instant mode</span>
   }
   return (
-    <p className="max-w-xl text-center font-mono text-[10px] leading-relaxed text-white/40">
-      {mode}
-      <br />
-      Runs in your browser. No server, $0. Knows only {data}.
-      {mic !== "none" && (
-        <>
-          <br />
-          {MIC_LABEL[mic]}
-        </>
-      )}
-    </p>
+    <div className="max-w-xl text-center font-mono text-[10px] leading-relaxed text-white/40">
+      <p>{mode}</p>
+      {/* The technical details stay one tap away, so the screen reads simple for visitors. */}
+      <details className="mt-1 [&_summary::-webkit-details-marker]:hidden">
+        <summary className="cursor-pointer list-none underline-offset-4 hover:text-white hover:underline">How Dhvani works</summary>
+        <p className="mt-1">
+          Runs in your browser. No server, $0. Knows only {data}, and says &ldquo;I don&apos;t know&rdquo; for anything else.
+          {mic !== "none" && (
+            <>
+              <br />
+              {MIC_LABEL[mic]}
+            </>
+          )}
+        </p>
+      </details>
+    </div>
   )
 }
