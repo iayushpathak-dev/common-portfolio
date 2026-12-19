@@ -19,3 +19,7 @@ export function findWake(transcript: string): WakeMatch {
 
 /** Long enough after the wake phrase to be a question of its own. */
 export const isQuestion = (rest: string) => rest.split(/\s+/).filter(Boolean).length >= 3
+
+/** Ends a hands-free conversation: Dhvani goes back to waiting for "Hello Dhvani". */
+const GOODBYE = /^(?:ok(?:ay)?[\s,.]+)?(?:bye|goodbye|good bye|bye bye|stop|stop listening|that's all|that is all|that's it|nothing|no thanks|no thank you|thanks bye|thank you bye|see you|alvida|bas|ruko)(?:[\s,.!]+(?:dhvani|dhwani|now|for now|thanks|thank you))*[\s.!]*$/i
+export const isGoodbye = (text: string) => GOODBYE.test(text.trim())
