@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 
-import { PRIVATE_ANSWER, NOT_SHARED_YET } from "@/content/about-ayush"
+import { PRIVATE_ANSWER } from "@/content/about-ayush"
 import { buildDhvaniKnowledge } from "@/lib/dhvani/knowledge"
 import { buildIndex, directAnswer, extractiveAnswer, search, smallTalk, toThirdPerson } from "@/lib/dhvani/retrieve"
 
@@ -40,8 +40,19 @@ describe("about Ayush", () => {
     expect(answer(q)).toBe(PRIVATE_ANSWER)
   })
 
-  it.each(["What are his hobbies?", "Where is he from?", "What does he do in his free time?"])("says %s is not shared yet", (q) => {
-    expect(answer(q)).toBe(NOT_SHARED_YET)
+  // Ayush's own answers, 19 Dec 2026.
+  it.each([
+    ["Where is he from?", "Pithoragarh"],
+    ["What are his hobbies?", "plants"],
+    ["What does he do in his free time?", "pets"],
+    ["Which languages does he speak?", "Hindi and English"],
+    ["Does he have a YouTube channel?", "AI Made Usable"],
+    ["What is his notice period?", "45 days"],
+    ["Can he relocate?", "relocation"],
+    ["What kind of role is he looking for?", "Product Engineer"],
+    ["Where did he go to school?", "HNIC"],
+  ])("knows %s", (q, expected) => {
+    expect(answer(q)).toContain(expected)
   })
 
   it("never answers a personal question with an article sentence", () => {
