@@ -6,7 +6,7 @@ import { useCallback, useEffect, useRef, useState } from "react"
 import { LIME, VoiceLine, type LineMode } from "@/components/dhvani/voice-line"
 import { DHVANI_STORY } from "@/content/dhvani-story"
 import { buildStoryIndex, reply, replyAudio, replyText, type Reply } from "@/lib/dhvani/story"
-import { playVoice, preloadVoice, stopVoice, unlockVoice } from "@/lib/dhvani/story-voice"
+import { playVoice, preloadVoice, setAudioSession, stopVoice, unlockVoice } from "@/lib/dhvani/story-voice"
 import { findWake, isGoodbye, isQuestion } from "@/lib/dhvani/wake"
 import {
   createRecognition,
@@ -124,19 +124,44 @@ export function Dhvani() {
       setMic("downloading")
       installOnDeviceMic().then((ok) => setMic(ok ? "device" : "cloud"))
     }
-    // iOS: reuse the one listener, a new one means a new permission prompt.
-    const r = iosRef.current && recognition.current ? recognition.current : createRecognition(mic === "device")
+    // iOS: a listener that already ran once often stays "listening" but never hears again,
+    // so each turn gets a fresh one and the old one is shut down first.
+    const old = recognition.current
+    if (iosRef.current && old) {
+      old.onresult = null
+      old.onend = null
+      old.onerror = null
+      old.abort()
+    }
+    const r = createRecognition(mic === "device")
     if (!r) return setCanListen(false)
     recognition.current = r
     if (iosRef.current && handsFreeRef.current) setConvo(true)
     let finalText = ""
+    let interimText = ""
+    // iOS can hang in "listening" without ever ending: 8 s with no words counts as a silence,
+    // and 1.5 s after the last word counts as the end of the question.
+    let ended = false
+    let watchdog: ReturnType<typeof setTimeout> | undefined
+    const armWatchdog = (ms: number) => {
+      if (!iosRef.current) return
+      clearTimeout(watchdog)
+      watchdog = setTimeout(() => {
+        if (ended || recognition.current !== r) return
+        r.onend = null
+        r.abort()
+        finish()
+      }, ms)
+    }
     r.onresult = (e) => {
+      armWatchdog(1500)
       let interim = ""
       for (let i = e.resultIndex; i < e.results.length; i++) {
         const text = e.results[i][0].transcript
         if (e.results[i].isFinal) finalText += text
         else interim += text
       }
+      interimText = interim
       setHeard(finalText || interim)
       level.current = Math.max(level.current ?? 0, 0.3) // in case the mic level isn't available
     }
@@ -149,12 +174,16 @@ export function Dhvani() {
       // The on-device pack went missing: fall back to the browser's speech service.
       if (e.error === "language-not-supported" && mic === "device") setMic("cloud")
     }
-    r.onend = () => {
+    const finish = () => {
+      if (ended) return
+      ended = true
+      clearTimeout(watchdog)
       stopMicLevel.current?.()
       stopMicLevel.current = null
       // A follow-up may still start with "Hello Dhvani": drop it and keep the question.
-      const wake = findWake(finalText)
-      const question = wake.woke ? wake.rest : finalText.trim()
+      const heardText = finalText || interimText
+      const wake = findWake(heardText)
+      const question = wake.woke ? wake.rest : heardText.trim()
       if (question) {
         silentRef.current = 0
         return ask(question)
@@ -168,8 +197,11 @@ export function Dhvani() {
     setHeard("")
     setSaid("")
     setStatus("listening")
+    r.onend = finish
+    if (iosRef.current) setAudioSession("play-and-record")
     try {
       r.start()
+      armWatchdog(8000)
     } catch {
       setStatus("idle")
       return setConvo(false)
@@ -272,7 +304,7 @@ export function Dhvani() {
     const t = setTimeout(() => {
       if (handsFree && convoRef.current) listenRef.current()
       else if (handsFree) startWake()
-    }, 250)
+    }, iosRef.current ? 700 : 250)
     return () => clearTimeout(t)
   }, [handsFree, startWake, status])
 
@@ -305,6 +337,32 @@ export function Dhvani() {
       setConvo(false)
     }
   }
+
+  // Tab hidden or closed: let go of the mic. On iPhone a tab still holding the mic keeps the
+  // phone in call mode, and sound in other tabs goes quiet or silent.
+  useEffect(() => {
+    const release = () => {
+      if (document.visibilityState === "visible") return
+      const r = recognition.current
+      if (r) {
+        r.onresult = null
+        r.onend = null
+        r.onerror = null
+        r.abort()
+        recognition.current = null
+      }
+      stopWake()
+      stopVoice()
+      setConvo(false)
+      setStatus((s) => (s === "intro" ? s : "idle"))
+    }
+    document.addEventListener("visibilitychange", release)
+    window.addEventListener("pagehide", release)
+    return () => {
+      document.removeEventListener("visibilitychange", release)
+      window.removeEventListener("pagehide", release)
+    }
+  }, [])
 
   // Space bar = push to talk on desktop.
   useEffect(() => {

@@ -18,6 +18,19 @@ const getPlayer = () => (player ??= new Audio())
 // 0.1 s of silence, played once inside the first tap.
 const SILENCE = "data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA="
 
+/**
+ * iOS 17+: "playback" plays through the speaker even with the silent switch on, and after the
+ * mic was used ("auto" can leave sound in quiet call mode). Listening switches it back.
+ */
+export function setAudioSession(type: "playback" | "play-and-record" | "auto") {
+  const session = (navigator as Navigator & { audioSession?: { type: string } }).audioSession
+  if (session) {
+    try {
+      session.type = type
+    } catch {}
+  }
+}
+
 /** Call from a tap: lets Dhvani speak later without one (needed on iPhone). */
 export function unlockVoice() {
   if (unlocked || typeof Audio === "undefined") return
@@ -76,6 +89,7 @@ function playOne(src: string, text: string, gen: number, handlers: Handlers) {
   return new Promise<void>((resolve) => {
     if (gen !== generation) return resolve()
     const audio = getPlayer()
+    setAudioSession("playback")
     audio.src = src
     current = audio
     const stopMeter = isIOS() ? pulse(audio, handlers.onLevel) : meter(audio, handlers.onLevel)
